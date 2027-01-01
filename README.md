@@ -182,39 +182,21 @@ Natural/Antropic
                  └── 3.4. Mosaic of Uses                              -> Mosaico de usos
 ```
 
-**Como ler a hierarquia.** A classe `Soja` aparece nos quatro níveis:
-`3.2.1.1` (nível 4), `3.2.1` (nível 3), `3.2` (nível 2) e `3` (nível 1). Se
-você somar todos os municípios filtrando `class_level_1 == "3. Farming"`,
-recebe a **área agrícola total** (pasto + lavouras + silvicultura + mosaico).
-Isso é o que o seu exemplo de código fez com `class_level_1 == "Forest"`:
-soma automaticamente todas as florestas nativas, **sem** a silvicultura, que
-fica em `Farming`.
+**Como ler a hierarquia.** A classe `Soja` (código `39` na tabela oficial) aparece encadeada nos níveis hierárquicos do MapBiomas — por exemplo, `3. Farming` (nível 1) → `3.2. Agriculture` (nível 2) → `3.2.1. Temporary Crop` (nível 3) → `3.2.1.1. Soybean` (nível 4). Ao agregar por `class_level_1 == "Farming"`, você obtém a **área agropecuária total** (pastagem, lavouras, silvicultura e mosaico de usos); já filtrar `class_level_1 == "Forest"` reúne as florestas nativas **sem** a silvicultura (que fica em `Farming`).
 
-**Dica de saúde:** as classes `Mosaic of Uses` (mosaico de usos) e `Pasture`
-(inclui pasto natural e plantado) são as mais difíceis de interpretar. Em
-municípios com agricultura familiar, quase tudo cai em `Mosaic of Uses`. Se
-o objetivo é "exposição agrícola", o mais seguro é usar o **nível 1**
-(`Farming`), que inclui pasto, lavoura, silvicultura e mosaico, ou o **nível
-2** (`Agriculture`), que isola só as lavouras.
+**Dica de saúde.** `Mosaic of Uses` (mosaico de usos) e `Pasture` (inclui pasto natural e plantado) costumam ser as classes mais difíceis de interpretar em estudos ecológicos — em municípios com agricultura familiar, grande parte do território pode cair em `Mosaic of Uses`[cite: 3]. Se o foco for exposição agrícola, avalie usar o **nível 1** (`Farming`, visão ampla) ou recortar **nível 2 / culturas específicas** (`Agriculture`, `Soybean`, `Sugar cane`) conforme a hipótese.
 
-**Onde ver isso no R:** cada linha da saída tem as colunas `class_level_0` a
-`class_level_4` (nomes) e `cod_class_level_0` a `cod_class_level_4` (códigos
-numéricos). `listar_classes_solos()` mostra a legenda completa com nomes em
-português e uma nota sobre o uso de cada classe em saúde.
+**Onde ver isso no R.** Cada linha da saída traz as colunas de nomes (`class_level_0` a `class_level_4`) e códigos (`cod_class_level_0` a `cod_class_level_4`), além da legenda em português[cite: 3]. Rode `listar_classes_solos()` para consultar a tabela completa e as notas de uso em saúde.
 
 ---
 
 ## Tabela de combinações das classes de uso e cobertura (Coleção 11)
 
-A tabela abaixo lista **todas as combinações de classes** que existem nos
-dados municipais da Coleção 11 do MapBiomas 30 m (fonte: aba `COVERAGE_11` da
-tabela oficial "Biomas, Estados e Municípios"). "—" significa que o nível
-repete a classe final. O código é o valor de `classe_id` no arquivo
-original (e de `classe_id` no resultado do solosR).
+A tabela abaixo lista **todas as combinações de classes** presentes nos dados municipais da Coleção 11 do MapBiomas (30 m; fonte: aba `COVERAGE_11` da tabela oficial *"Biomas, Estados e Municípios"*). `"—"` indica que o nível repete a classe final, e o código corresponde a `classe_id` no arquivo original e na saída do `solosR`[cite: 3].
 
 | Código | Nível 1 (grupo) | Nível 2 | Nível 3 | Nível 4 (classe) | Nome em português | Como costuma ser usado em saúde |
 |:---:|:---|:---|:---|:---|:---|:---|
-| 0 | — | — | — | **Not Observed** | Não observado |  |
+| 0 | — | — | — | **Not Observed** | Não observado | Fora da máscara de observação (ex.: oceano aberto, nuvens); não entra como presença de uso. |
 | 3 | Forest | — | — | **Forest Formation** | Formação Florestal | Floresta densa nativa: cobertura vegetal máxima; indicador de ambiente preservado. |
 | 4 | Forest | — | — | **Savanna Formation** | Formação Savânica | Vegetação savânica/cerrado nativo: arbórea ou arbustiva densa. |
 | 5 | Forest | — | — | **Mangrove** | Mangue | Manguezal: vegetação costeira alagada; proteção contra marés e erosão. |
@@ -229,7 +211,7 @@ original (e de `classe_id` no resultado do solosR).
 | 21 | Farming | — | — | **Mosaic of Uses** | Mosaico de usos | Mosaico de usos: ocupação agrícola diversificada em pequenas propriedades (difícil separar lavoura/pasto). |
 | 23 | Non vegetated area | — | — | **Beach, Dune and Sand Spot** | Praia, Duna e Areal | Praia, duna e areal: ambiente costeiro. |
 | 24 | Non vegetated area | — | — | **Urban Area** | Área Urbanizada | Área urbanizada: sede urbana; usado para urbanização, densidade e risco urbano. |
-| 25 | Non vegetated area | — | — | **Other non Vegetated Areas** | Outras Área não Vegetadas | Outras áreas não vegetadas (solo exposto, rocha). |
+| 25 | Non vegetated area | — | — | **Other non Vegetated Areas** | Outras Áreas não Vegetadas | Outras áreas não vegetadas (solo exposto, rocha). |
 | 29 | Herbaceous and Shrubby Vegetation | — | — | **Rocky Outcrop** | Afloramento Rochoso | Afloramento rochoso. |
 | 30 | Non vegetated area | — | — | **Mining** | Mineração | Mineração: garimpo/industrial; exposição a mercúrio (garimpo), poeira. |
 | 31 | Water | — | — | **Aquaculture** | Aquicultura | Aquicultura (tanques, açudes de produção). |
@@ -249,24 +231,23 @@ original (e de `classe_id` no resultado do solosR).
 | 84 | Herbaceous and Shrubby Vegetation | — | — | **Marisma** | Marismas (beta) | Marisma (salgueiral costeiro, BETA). |
 | 91 | Non vegetated area | — | — | **Wind Farm** | Parque eólico (beta) | Parque eólico (BETA). |
 
-> **Observação:** as classes com "(beta)" são publicadas pelo MapBiomas como
-> versão preliminar. A classe `0` ("Não observado") indica área fora da
-> máscara de observação (por exemplo, oceano aberto e alguns pontos de
-> nuvem na cena).
+> **Observação:** as classes marcadas como `(beta)` são publicadas pelo MapBiomas em caráter preliminar. A classe `0` (*Não observado*) representa áreas fora da máscara de observação (como oceano aberto ou trechos encobertos por nuvens).
+
 
 ### Como as classes aparecem nos outros temas
 
-Os outros temas não usam a mesma hierarquia da cobertura. O solosR
-padroniza assim:
+Os temas complementares do **solosR** não seguem a mesma árvore hierárquica da cobertura de 30 m (`cobertura_30m`). Em vez disso, o pacote padroniza colunas específicas por tema para facilitar filtros e agregações:
 
-| Tema / variável | Colunas de classe na saída | Exemplo de valor |
-|:---|:---|:---|
-| Desmatamento, vegetação secundária | `classe_transicao` + `class_level_0..4` | `classe_transicao = "Perda de Veg. Primária"`, `class_level_1 = "Forest"` |
-| Mineração | `classe` (substância), `class_level_1` (atividade), `class_level_2` (superfície) | `classe = "Sem Substância"`, `class_level_1 = "Garimpo"`, `class_level_2 = "Solo exposto"` |
-| Irrigação | `classe_irrigacao`, `classe_agricultura` | `classe_irrigacao = "Center Pivot Irrigation"`, `classe_agricultura = "Soybean"` |
-| Agricultura 2ª safra | `classe_segunda_safra` | `"Milho de segunda safra"` |
-| Frequência de cultivos | `classe` | `"1 ciclo"`, `"2 ciclos"` |
-| Fogo, água | `classe` (classe da cobertura queimada / tipo de água) | `"Formação Florestal"`, `"Pastagem"`, `"Água"` |
+| Tema / variável | Colunas de classe na saída | Exemplo de valor | O que observar em análises |
+| :--- | :--- | :--- | :--- |
+| **Desmatamento, vegetação secundária** | `classe_transicao` + `class_level_0..4` | `classe_transicao = "Perda de Veg. Primária"`, `class_level_1 = "Forest"` | Separa transição/dinâmica da classe base de origem |
+| **Mineração** | `classe` (substância), `class_level_1` (atividade), `class_level_2` (superfície) | `classe = "Sem Substância"`, `class_level_1 = "Garimpo"`, `class_level_2 = "Solo exposto"` | Útil para distinguir garimpo, mineração industrial e feições associadas |
+| **Irrigação** | `classe_irrigacao`, `classe_agricultura` | `classe_irrigacao = "Center Pivot Irrigation"`, `classe_agricultura = "Soybean"` | Cruza o sistema hídrico/técnico com a cultura associada |
+| **Agricultura 2ª safra** | `classe_segunda_safra` | `"Milho de segunda safra"` | Captura intensificação temporal dentro do mesmo ano agrícola |
+| **Frequência de cultivos** | `classe` | `"1 ciclo"`, `"2 ciclos"` | Resume o número de safras/ciclos no recorte |
+| **Fogo, água** | `classe` (classe da cobertura queimada / tipo de água) | `"Formação Florestal"`, `"Pastagem"`, `"Água"` | Indica o alvo atingido pelo fogo ou a categoria hídrica |
+
+> **Dica de uso:** antes de encadear `filter()` ou `calcular_percentual_municipal()` em temas fora de `cobertura_30m`, rode `names()` ou `dplyr::glimpse()` no objeto retornado para confirmar quais colunas de classe estão preenchidas naquela variável[cite: 2].
 
 ---
 
