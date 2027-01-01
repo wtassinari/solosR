@@ -1,0 +1,36 @@
+class,level_0,level_1,level_2,level_3,level_4
+0,Undefined,7. Not Observed,7. Not Observed,7. Not Observed,7. Not Observed
+,,,,,
+3,Natural,1. Forest,1.1. Forest Formation,1.1. Forest Formation,1.1. Forest Formation
+4,Natural,1. Forest,1.2. Savanna Formation,1.2. Savanna Formation,1.2. Savanna Formation
+5,Natural,1. Forest,1.4. Mangrove,1.4. Mangrove,1.4. Mangrove
+6,Natural,1. Forest,1.5. Floodable Forest,1.5. Floodable Forest,1.5. Floodable Forest
+7,Natural,1. Forest,1.3. Flooded Savanna,1.3. Flooded Savanna,1.3. Flooded Savanna
+9,Antropic,3. Farming,3.3. Forest Plantation,3.3. Forest Plantation,3.3. Forest Plantation
+11,Natural,2. Herbaceous and Shrubby Vegetation,2.1. Wetland,2.1. Wetland,2.1. Wetland
+12,Natural,2. Herbaceous and Shrubby Vegetation,2.3. Grassland Formation,2.3. Grassland Formation,2.3. Grassland Formation
+13,Natural,2. Herbaceous and Shrubby Vegetation,2.4. Herbaceous-Shrub Mosaic,2.4. Herbaceous-Shrub Mosaic,2.4. Herbaceous-Shrub Mosaic
+15,Antropic,3. Farming,3.1. Pasture,3.1. Pasture,3.1. Pasture
+20,Antropic,3. Farming,3.2. Agriculture,3.2.1. Temporary Crop,3.2.1.2. Sugar cane
+21,Antropic,3. Farming,3.4. Mosaic of Uses,3.4. Mosaic of Uses,3.4. Mosaic of Uses
+23,Natural,4. Non vegetated area,"4.1. Beach, Dune and Sand Spot","4.1. Beach, Dune and Sand Spot","4.1. Beach, Dune and Sand Spot"
+24,Antropic,4. Non vegetated area,4.2. Urban Area,4.2. Urban Area,4.2. Urban Area
+25,Natural/Antropic,4. Non vegetated area,4.6. Other non Vegetated Areas,4.6. Other non Vegetated Areas,4.6. Other non Vegetated Areas
+29,Natural,2. Herbaceous and Shrubby Vegetation,2.6. Rocky Outcrop,2.6. Rocky Outcrop,2.6. Rocky Outcrop
+30,Antropic,4. Non vegetated area,4.3. Mining,4.3. Mining,4.3. Mining
+31,Antropic,5. Water,5.2. Aquaculture,5.2. Aquaculture,5.2. Aquaculture
+32,Natural,2. Herbaceous and Shrubby Vegetation,2.5. Hypersaline Tidal Flat,2.5. Hypersaline Tidal Flat,2.5. Hypersaline Tidal Flat
+33,Natural,5. Water,"5.1. River, Lake and Ocean","5.1. River, Lake and Ocean","5.1. River, Lake and Ocean"
+35,Antropic,3. Farming,3.2. Agriculture,3.2.2. Perennial Crop,3.2.2.3. Palm Oil
+39,Antropic,3. Farming,3.2. Agriculture,3.2.1. Temporary Crop,3.2.1.1. Soybean
+40,Antropic,3. Farming,3.2. Agriculture,3.2.1. Temporary Crop,3.2.1.3. Rice
+41,Antropic,3. Farming,3.2. Agriculture,3.2.1. Temporary Crop,3.2.1.5. Other Temporary Crops
+46,Antropic,3. Farming,3.2. Agriculture,3.2.2. Perennial Crop,3.2.2.1. Coffee
+47,Antropic,3. Farming,3.2. Agriculture,3.2.2. Perennial Crop,3.2.2.2. Citrus
+48,Antropic,3. Farming,3.2. Agriculture,3.2.2. Perennial Crop,3.2.2.4. Other Perennial Crops
+49,Natural,1. Forest,1.6. Wooded Sandbank Vegetation,1.6. Wooded Sandbank Vegetation,1.6. Wooded Sandbank Vegetation
+50,Natural,2. Herbaceous and Shrubby Vegetation,2.7. Herbaceous Sandbank Vegetation,2.7. Herbaceous Sandbank Vegetation,2.7. Herbaceous Sandbank Vegetation
+62,Antropic,3. Farming,3.2. Agriculture,3.2.1. Temporary Crop,3.2.1.4. Cotton (beta)
+75,Antropic,4. Non vegetated area,4.4. Photovoltaic Power Plant (beta),4.4. Photovoltaic Power Plant (beta),4.4. Photovoltaic Power Plant (beta)
+84,Natural,2. Herbaceous and Shrubby Vegetation,2.2. Marisma,2.2. Marisma,2.2. Marisma
+91,Antropic,4. Non vegetated area,4.5. Wind Farm,4.5. Wind Farm,4.5. Wind Farm

@@ -1,0 +1,141 @@
+---
+title: "solosR: cobertura e uso da terra por município"
+output:
+  rmarkdown::html_vignette:
+    toc: false
+vignette: >
+  %\VignetteIndexEntry{solosR: cobertura e uso da terra por município}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", warning = FALSE, message = FALSE)
+library(solosR)
+old <- options(solosR.verbose = FALSE)
+knitr::knit_hooks$set(small_md = function(before, options, envir) {
+  if (before) knitr::hook_optipng(width = 85)
+})
+knitr::opts_knit$set(width = 90)
+```
+
+# 1. O que vamos fazer
+
+Vamos obter, para os municípios do Rio de Janeiro, **quantos hectares** de
+cada tipo de cobertura e uso da terra existem em 2020, e **que percentual do
+município** cada tipo representa. Esse tipo de variável é muito usado em
+epidemiologia ambiental como medida contextual (por exemplo, "% de área
+agrícola" como *proxy* de exposição a agrotóxicos, ou "% de área florestal"
+para doenças transmitidas por vetores).
+
+Os dados vêm das tabelas de estatísticas oficiais do MapBiomas (área em ha
+por município e ano) e a área total do município vem do IBGE via `geobr`,
+reprojetada para EPSG:5880 (equal-area).
+
+# 1.1 De onde vêm os dados
+
+O caminho é: imagens de satélite (Landsat 30 m e Sentinel-2 10 m) ->
+classificação da rede MapBiomas no Google Earth Engine -> planilha oficial
+do MapBiomas com a área em hectares de cada classe por município e ano ->
+`baixar_solos()`. A área do município vem da malha do IBGE, via `geobr`, em
+EPSG:5880, e o `calcular_percentual_municipal()` faz a divisão. O solosR não
+reprocessa imagens: devolve o número que o MapBiomas publica.
+
+Créditos ao [Data Zoom / datazoom.amazonia](https://github.com/datazoompuc/datazoom.amazonia)
+(<https://datazoom.com.br/amazonia/en/>), referência para este pipeline, e ao
+[geobr](https://github.com/ipeaGDS/geobr) do IPEA.
+
+# 2. Ver o que existe
+
+```{r temas}
+listar_temas_solos()[, c("tema", "titulo", "n_estavel", "n_raster_externo", "n_beta")]
+```
+
+A coluna `n_estavel` conta as variáveis com tabela municipal. Solo, carbono,
+atmosfera e risco climático não têm tabela municipal: o pacote informa a
+rota de acesso (GEE, SoilData, CarbonData) em vez de inventar um download.
+
+```{r variaveis}
+v <- listar_variaveis_solos(tema = "cobertura_e_uso", tabular_se_nao = "remove")
+v[, c("variavel", "titulo", "anos")]
+```
+
+# 3. As classes de cobertura (Coleção 11)
+
+```{r classes}
+listar_classes_solos(nivel = 1)[, c("classe_id", "class_level_1", "nome_pt")]
+```
+
+A coluna `uso_na_saude` traz uma explicação curta de cada classe
+(`listar_classes_solos()`).
+
+# 4. Baixar os dados do RJ em 2020
+
+Em uma sessão com internet, o comando é:
+
+```{r baixar, eval = FALSE}
+cobertura_rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
+```
+
+Aqui usamos um recorte pequeno (RJ, 2015-2020) que acompanha o pacote, para
+que a vinheta rode sem internet:
+
+```{r baixar-fixture}
+arq <- system.file("extdata", "rj_cobertura_30m_col11.xlsx", package = "solosR")
+cobertura_rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", periodo = 2015:2020,
+                             arquivos = arq)
+names(cobertura_rj)
+```
+
+Cada linha é uma combinação de município, ano e classe. `valor_ha` é a área
+em hectares; `class_level_1` a `class_level_4` são os níveis hierárquicos do
+MapBiomas.
+
+# 5. Percentual do município
+
+```{r percentual}
+pct <- calcular_percentual_municipal(cobertura_rj, ano = 2020, uf = "RJ", nivel = 1)
+nrow(pct)  # 92 municípios x 5 grupos do nível 1
+head(pct[, c("municipio", "class_level_1", "area_ha", "area_total_ha",
+             "pct_area_municipio", "auditoria")], 10)
+```
+
+`pct_area_municipio` é a área da classe dividida pela área total do
+município (100 x). `auditoria = "divergente"` avisa quando a soma de todas
+as classes difere da malha do IBGE além da tolerância (2%): é normal em
+municípios costeiros, onde a máscara do MapBiomas inclui ou exclui o mar de
+forma diferente.
+
+```{r maior, eval = requireNamespace("geobr", quietly = TRUE)}
+d20 <- pct[pct$pct_area_municipio > 5, c("municipio", "class_level_1", "pct_area_municipio")]
+d20[order(-d20$pct_area_municipio), ][1:5, ]
+```
+
+# 6. Série multi-ano
+
+```{r serie, fig.width = 7, fig.height = 4, fig.keep = "all"}
+pct_serie <- calcular_percentual_municipal(cobertura_rj, uf = "RJ", nivel = 1)
+```
+
+```{r grafico}
+fl <- pct_serie[pct_serie$class_level_1 == "Forest", ]
+media <- aggregate(pct_area_municipio ~ ano, data = fl, FUN = mean, na.rm = TRUE)
+plot(media$ano, media$pct_area_municipio, type = "b", pch = 19, ylim = c(0, 100),
+     xlab = "Ano", ylab = "% da área do município (média dos 92 municípios)",
+     main = "Florestas nativas (Nível 1: Forest) - RJ")
+abline(h = 0, col = "grey80", lty = 3)
+```
+
+# 7. Cache e atualização
+
+```{r cache}
+ultima_atualizacao_solos()
+diretorio_cache_solos()
+```
+
+As tabelas ficam em `tools::R_user_dir("solosR", "cache")`. Para limpar:
+`limpar_cache_solos()`.
+
+```{r restaurar, include = FALSE}
+options(old)
+```

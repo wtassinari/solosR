@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "solosR: Municipal Land Cover and Environmental Data from MapBiomas for Brazil"
+message: "Se usar os dados do solosR, cite também o MapBiomas (ver citations())."
+authors:
+  - family-names: Tassinari
+    given-names: Wagner
+    orcid: "https://orcid.org/0000-0002-3799-1261"
+version: 0.1.0
+date-released: "2027-01-01"
+license: MIT
+repository-code: "https://github.com/wtassinari/solosR"
+type: software

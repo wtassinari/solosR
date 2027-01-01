@@ -1,0 +1,53 @@
+Package: solosR
+Title: Municipal Land Cover and Environmental Data from MapBiomas for Brazil
+Version: 0.1.1
+Authors@R: c(
+    person("Wagner", "Tassinari",
+           email = "wagner.tassinari@ufrrj.br",
+           role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0000-0002-3799-1261"))
+  )
+Description: Downloads, standardizes and caches the official MapBiomas
+    statistics tables (area in hectares by land cover class, fire, water,
+    mining, irrigation, deforestation and secondary vegetation) for
+    Brazilian municipalities, and computes the percentage of each class in
+    relation to the total municipal area. The total area is obtained from
+    the 'geobr' package, reprojected to EPSG:5880 (Brazil Albers
+    equal-area), following the same pipeline used with the 'datazoom.amazonia'
+    package. Variables that MapBiomas only publishes as raster or Google
+    Earth Engine assets (soil, carbon, atmosphere and climate risk) are
+    catalogued with their access route and status (stable, raster/external
+    or beta), so that users know exactly which data are tabular and which
+    are not. The package is aimed at environmental epidemiology and health
+    research that needs contextual exposure variables at the municipality
+    level.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
+Imports:
+    cli,
+    httr2 (>= 1.0.0),
+    rlang,
+    readxl,
+    tibble,
+    tools,
+    utils,
+    stats,
+    geobr,
+    sf
+Suggests:
+    arrow,
+    datazoom.amazonia,
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0),
+    withr
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/Needs/website: r-lib/pkgdown
+URL: https://github.com/wtassinari/solosR
+BugReports: https://github.com/wtassinari/solosR/issues
+Language: pt-BR
+Config/roxygen2/version: 8.1.2

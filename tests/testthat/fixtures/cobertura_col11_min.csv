@@ -1,0 +1,6 @@
+ID,country,biome,region,state,geocode,municipality,municipality-state,class,class_level_0,class_level_1,class_level_2,class_level_3,class_level_4,y2019,y2020
+0,Brasil,Mata Atlântica,Sudeste,Rio de Janeiro,3304557,Rio de Janeiro,Rio de Janeiro - Rio de Janeiro,3,Natural,1. Forest,1.1. Forest Formation,1.1. Forest Formation,1.1. Forest Formation,30000.5,29900.25
+1,Brasil,Mata Atlântica,Sudeste,Rio de Janeiro,3304557,Rio de Janeiro,Rio de Janeiro - Rio de Janeiro,15,Antropic,3. Farming,3.1. Pasture,3.1. Pasture,3.1. Pasture,10000,10050
+2,Brasil,Mata Atlântica,Sudeste,Rio de Janeiro,3304557,Rio de Janeiro,Rio de Janeiro - Rio de Janeiro,24,Antropic,4. Non vegetated area,4.2. Urban Area,4.2. Urban Area,4.2. Urban Area,40000,40100
+3,Brasil,Mata Atlântica,Sudeste,Rio de Janeiro,3304557,Rio de Janeiro,Rio de Janeiro - Rio de Janeiro,33,Natural,5. Water,"5.1. River, Lake and Ocean","5.1. River, Lake and Ocean","5.1. River, Lake and Ocean",500,510
+4,Brasil,Mata Atlântica,Sudeste,Rio de Janeiro,3304557,Rio de Janeiro,Rio de Janeiro - Rio de Janeiro,39,Antropic,3. Farming,3.2. Agriculture,3.2.1. Temporary Crop,3.2.1.1. Soybean,0,12.5

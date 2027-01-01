@@ -1,0 +1,3 @@
+COUNTRY,BIOME,REGION,STATE,MUNICIPALITY,GEOCODE,VERSION,COLLECTION,TRANSITION_CLASS_ID,TRANSITION_CLASS_NAME,CLASS_ID,CLASS_LEVEL_0,CLASS_LEVEL_1,CLASS_LEVEL_2,CLASS_LEVEL_3,CLASS_LEVEL_4,y2019,y2020
+Brasil,Amazônia,Norte,Pará,Breu Branco,1501782,v1,11,4,Perda de Veg. Primária,3,Natural,1. Forest,1.1. Forest Formation,1.1. Forest Formation,1.1. Forest Formation,10.5,12
+Brasil,Amazônia,Norte,Pará,Breu Branco,1501782,v1,11,6,Perda de Veg. Secundária,12,Natural,2. Herbaceous and Shrubby Vegetation,2.3. Grassland Formation,2.3. Grassland Formation,2.3. Grassland Formation,0,1

@@ -1,0 +1,68 @@
+url: https://wtassinari.github.io/solosR
+
+lang: pt-BR
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#8b4513"
+    secondary: "#e0742f"
+    base_font: {google: "Source Sans 3"}
+    heading_font: {google: "Source Sans 3"}
+    code_font: {google: "JetBrains Mono"}
+    bootswatch: flatly
+
+home:
+  links:
+    - text: MapBiomas - Estatísticas (fonte das tabelas)
+      href: https://brasil.mapbiomas.org/downloads/estatisticas/
+    - text: MapBiomas - Assets no Google Earth Engine
+      href: https://brasil.mapbiomas.org/downloads/assets-no-google-earth-engine/
+    - text: geobr (malha municipal do IBGE)
+      href: https://github.com/ipeaGDS/geobr
+
+navbar:
+  structure:
+    left:  [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+- title: Baixar e consultar
+  desc: Funções principais de download, padronização e filtro.
+  contents:
+  - baixar_solos
+  - atualizar_base_solos
+  - verificar_fontes_solos
+
+- title: Catálogo do MapBiomas
+  desc: Temas, variáveis, status (estável, raster/externo, beta) e legenda das classes.
+  contents:
+  - listar_temas_solos
+  - listar_variaveis_solos
+  - listar_classes_solos
+
+- title: Percentual sobre a área do município
+  desc: Cálculo do percentual municipal (EPSG:5880) e área de referência.
+  contents:
+  - calcular_percentual_municipal
+  - calcular_percentual_grupo
+  - area_municipal_solos
+
+- title: Dados
+  desc: Datasets incluídos no pacote.
+  contents:
+  - legenda_cobertura_col11
+
+- title: Cache local
+  desc: Onde os arquivos ficam e o status do banco local.
+  contents:
+  - diretorio_cache_solos
+  - info_base_solos
+  - ultima_atualizacao_solos
+  - limpar_cache_solos
+
+articles:
+- title: Vinhetas
+  navbar: ~
+  contents:
+  - solosR
