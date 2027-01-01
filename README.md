@@ -253,18 +253,26 @@ Os temas complementares do **solosR** não seguem a mesma árvore hierárquica d
 ### 1. Listando os `temas`, `variaveis` e `classes` de uso de solo
 
 ```r
-# Lista os 8 eixos do MapBiomas e o que o solosR faz com cada um
+# 1. Listagem geral: lista os 8 eixos do MapBiomas e o que o solosR faz com cada um
+#    (apenas cobertura e uso, fogo e água têm tabela municipal oficial para baixar)
 listar_temas_solos()
 
-# Catálogo completo de variáveis (status, anos disponíveis e rota de acesso)
+# 2. Catálogo detalhado: mostra status ("estavel", "raster_externo", "beta"),
+#    anos disponíveis, tipo de arquivo e rota de acesso de cada variável
 listar_variaveis_solos()
 
-# Legenda oficial da Coleção 11 com nomes em português e notas de uso em saúde
+# 3. Dicionário de classes: legenda da Coleção 11 em português, com códigos
+#    e observações práticas para interpretação em saúde
 listar_classes_solos()
 
-# Confere onde está o cache local e o que já foi baixado
+# 4. Cache local: veja onde os arquivos ficam salvos e o que já foi baixado
 diretorio_cache_solos()
 info_base_solos()
+
+# 5. Exemplo de transparência (sem download falso): variáveis fora de tabela
+#    municipal retornam aviso/orientação com a rota oficial (GEE / SoilData)
+listar_variaveis_solos(tema = "solo")
+baixar_solos(variavel = "solo_estoque_carbono")
 ```
 
 ### 2. Cobertura Florestal (RJ, 2020)
@@ -434,10 +442,6 @@ agua_rj <- baixar_solos(
   ano = 2020
 )
 
-# Exemplo de variável sem tabela municipal (status = "raster_externo")
-# Em vez de falhar silenciosamente, o pacote informa a rota oficial (GEE/SoilData)
-listar_variaveis_solos(tema = "solo")
-baixar_solos(variavel = "solo_estoque_carbono")
 ```
 
 
