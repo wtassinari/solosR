@@ -9,7 +9,7 @@
 <img src="man/figures/logo.png" align="right" width="180" alt="sticker do pacote solosR" />
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/wtassinari/solosR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/wtassinari/solosR/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://img.shields.io/badge/R--CMD--check-pending-lightgrey.svg)](https://github.com/wtassinari/solosR/actions)
 [![pkgdown](https://img.shields.io/badge/docs-pkgdown-blue.svg)](https://wtassinari.github.io/solosR/)
 [![Version](https://img.shields.io/github/v/release/wtassinari/solosR?include_prereleases&label=Version&color=blue)](https://github.com/wtassinari/solosR/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -67,13 +67,17 @@ O MapBiomas classifica, **todo ano desde 1985**, o uso e a cobertura da terra no
 
 Em epidemiologia e saúde coletiva, essas classes ajudam a descrever a **exposição ambiental e contextual** da população:
 
-| Pergunta de pesquisa (exemplo) | Variável / recorte no `solosR` | Tema |
+| Pergunta de pesquisa / Agravo | Variável / recorte no `solosR` | Tema / Status |
 | :--- | :--- | :--- |
-| Há mais intoxicações por agrotóxicos onde há mais lavoura e pasto? | % de área agrícola (`Soja`, `Sugar cane`, `Pasture`, `Agriculture`) | Cobertura e uso |
-| Doenças transmitidas por vetores em áreas de floresta ou alagadas? | % `Forest`, % `Wetland` | Cobertura e uso / água |
-| O efeito da poluição do ar é maior onde há mais fogo? | Área queimada (ha) e % do município queimado | Fogo |
-| Deslizamentos e alagamentos em cidades com encostas e rios? | Áreas urbanas suscetíveis *(BETA)* | Risco climático |
-| Urbanização e densidade populacional | % `Urban Area` | Cobertura e uso |
+| **Arboviroses** (dengue, zika, chikungunya): há maior risco em áreas urbanas adensadas ou com acúmulo hídrico? | `% Urban Area` (`cobertura_30m`, cód. 24), `%` de áreas alagadas/corpos d'água (`Wetland`, `River, Lake and Ocean`, `superficie_agua`) | Cobertura e uso / água (`estavel`) |
+| **Malária**: a transmissão se associa a bordas de floresta, garimpo ou alteração recente da cobertura? | `% Forest` (cód. 3, 4, 5, 6, 49), `desmatamento`, `mineracao` (garimpo / `Mining`, cód. 30), `superficie_agua` | Cobertura e uso / água (`estavel`) |
+| **Leishmanioses** (tegumentar e visceral): qual o papel da transição floresta–área antropizada e periurbana? | `desmatamento`, `vegetacao_secundaria`, `% Mosaic of Uses` (cód. 21), `% Urban Area` (cód. 24) e `% Forest` | Cobertura e uso (`estavel`) |
+| **Leptospirose**: há surtos após chuvas em municípios urbanizados, alagados ou com risco de inundação? | `% Urban Area`, `% Wetland` (cód. 11), `superficie_agua`, `risco_inundacoes` *(BETA / GEE)* e `atmosfera_precipitacao` *(raster externo)* | Cobertura e uso / risco climático (`estavel` + `BETA`/externo) |
+| **SRAG**: episódios graves acompanham picos de fumaça, queimadas ou sazonalidade climática? | `area_queimada_mensal`, `area_queimada_cobertura`, `fogo_severidade`; complementar com `atmosfera_qualidade_ar` *(raster externo / `sisamR`)* | Fogo (`estavel`) / atmosfera (externo) |
+| **Doenças cardiovasculares**: qual o peso de ilhas de calor, fumaça e exposição agrícola/ocupacional? | `% Urban Area`, `area_queimada_mensal`, `mineracao` (garimpo/poeira); complementar com `atmosfera_temperatura` e `atmosfera_qualidade_ar` *(externo / `climateR`, `sisamR`)* | Cobertura e fogo (`estavel`) / atmosfera (externo) |
+| **Câncer**: há associação ecológica com exposição agrícola intensiva, mineração ou poluentes? | `% Farming` (`Soybean`, `Sugar cane`, `Pasture`, `Cotton (beta)`), `mineracao` (garimpo/metais), `area_queimada_cobertura` | Cobertura e uso / fogo (`estavel`) |
+| **Intoxicações por agrotóxicos**: há mais registros onde há mais lavoura e pasto? | `%` agrícola (`Farming` / `Agriculture`: `Soybean`, `Sugar cane`, `Pasture`, `irrigacao`) | Cobertura e uso (`estavel`) |
+| **Deslizamentos e alagamentos** em cidades com encosta e rio | `risco_deslizamentos`, `risco_inundacoes` *(BETA)*, `% Urban Area` | Risco climático (`BETA` / `estavel`) |
 
 As tabelas municipais do `solosR` reúnem a área da classe em hectares (`area_ha` / `valor_ha`), a área total do município (`area_total_ha`, malha do IBGE em EPSG:5880) e o percentual municipal (`pct_area_municipio`)[cite: 2]. Trabalhar com **percentuais** evita o viés do tamanho territorial e permite comparar municípios pequenos e grandes na mesma escala.
 
