@@ -569,6 +569,105 @@ Como ler a tabela:
 | `n_classes` / `n_classes_total`          | Classes com área \> 0 / todas as classes listadas                                                                                                       |
 | `auditoria`                              | `"ok"` se o percentual coberto fica a até `tolerancia` (2%) de 100%                                                                                     |
 
+#### Juntando as classes direto no `baixar_solos()`: `nivel =`
+
+Se você quer a tabela já somada (sem chamar outra função), use o
+argumento `nivel` em
+[`baixar_solos()`](https://wtassinari.github.io/solosR/reference/baixar_solos.md).
+Ele escolhe em qual nível da hierarquia do MapBiomas a soma é feita
+(`class_level_0` a `class_level_4`), ou `"total"` para somar tudo:
+
+``` r
+# uma linha por município: 92 linhas
+rj_tot <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                       nivel = "total")
+
+# uma linha por município e grupo (Forest, Farming, Water...): 459 linhas
+rj_g1 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                      nivel = 1)
+
+# uma linha por município e classe detalhada (comportamento padrão)
+rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
+# useR = FALSE
+```
+
+| `nivel`         | Coluna usada    | Linhas no RJ 2020 | O que é                                                                       |
+|:----------------|:----------------|------------------:|:------------------------------------------------------------------------------|
+| `NULL` (padrão) | `class_level_4` |             1.093 | Classe mais fina (Formação Florestal, Pastagem, Soja…)                        |
+| `4`             | `class_level_4` |             1.093 | Igual ao padrão                                                               |
+| `3`             | `class_level_3` |             1.056 |                                                                               |
+| `2`             | `class_level_2` |             1.051 | Formação Florestal, Pastagem, Agricultura…                                    |
+| `1`             | `class_level_1` |               459 | Forest, Herbaceous and Shrubby Vegetation, Farming, Non vegetated area, Water |
+| `0`             | `class_level_0` |               275 | Natural, Antropic, Natural/Antropic                                           |
+| `"total"`       | –               |            **92** | Todas as classes somadas (`classe = "Total"`)                                 |
+
+Cada linha volta com `valor_ha` (soma das classes mais finas do grupo),
+`n_classes` (quantas classes foram somadas), e, com `percentual = TRUE`,
+`area_total_ha` e `pct_area_municipio`. A soma total é a mesma em
+qualquer nível (4.372.057 ha no RJ). Para um município só, por exemplo:
+
+``` r
+baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+             municipio = "Paraty", nivel = 1)[, c("classe", "valor_ha",
+                                                  "area_total_ha", "pct_area_municipio")]
+# useR = FALSE
+```
+
+| classe                            | valor_ha | area_total_ha | pct_area_municipio |
+|:----------------------------------|---------:|--------------:|-------------------:|
+| Farming                           |  6.323,2 |      93.433,3 |                6,8 |
+| Forest                            | 83.904,7 |      93.433,3 |               89,8 |
+| Herbaceous and Shrubby Vegetation |    922,3 |      93.433,3 |                1,0 |
+| Non vegetated area                |    689,2 |      93.433,3 |                0,7 |
+| Water                             |    426,3 |      93.433,3 |                0,5 |
+
+Variáveis sem hierarquia (fogo, por exemplo) geram o aviso
+`solosR_nivel_vazio` e voltam sem agregar.
+
+#### Somar qualquer recorte por município: `agregar_solos_mun()`
+
+Quando você filtra parte das classes (só mineração industrial, só
+floresta…), a tabela ainda tem várias linhas por município.
+[`agregar_solos_mun()`](https://wtassinari.github.io/solosR/reference/agregar_solos_mun.md)
+soma essas linhas e devolve **uma linha por município**, mantendo o
+primeiro valor não `NA` das outras colunas:
+
+``` r
+library(dplyr)
+
+rj |>                                   # cobertura 30 m do RJ em 2020
+  filter(class_level_1 == "Farming") |> # só agropecuária
+  agregar_solos_mun()
+# useR = FALSE
+```
+
+| municipio | class_level_1 | area_ha | area_total_ha | pct_area_municipio |
+|:----------|:--------------|--------:|--------------:|-------------------:|
+| Aperibé   | Farming       | 8.134,9 |       9.637,8 |              84,41 |
+| Paraty    | Farming       | 6.323,2 |      93.565,4 |               6,76 |
+
+O mesmo com mineração em Minas Gerais:
+
+``` r
+mg_agg <- baixar_solos(variavel = "mineracao", uf = "MG", ano = 2020) |>
+  filter(class_level_1 == "Industrial") |>
+  agregar_solos_mun()
+```
+
+O que a função faz:
+
+| Argumento   | Padrão                            | O que faz                                                                                      |
+|:------------|:----------------------------------|:-----------------------------------------------------------------------------------------------|
+| `col_soma`  | `"area_ha"` (ou `"valor_ha"`)     | Coluna somada (`NA` conta como zero)                                                           |
+| `drop_cols` | `"valor_ha"`                      | Descarta a coluna repetida (`area_ha` é igual a `valor_ha`)                                    |
+| `por`       | `c("cod_municipio", "municipio")` | Chave da soma; acrescente `"ano"`, `"classe"`… para somar separado                             |
+| `avisar`    | `TRUE`                            | Avisa (`solosR_agregar_multivalor`) se alguma coluna mantida tem mais de um valor no município |
+| `verbose`   | `TRUE`                            | Mostra “1.093 -\> 92 linhas”; `FALSE` silencia                                                 |
+
+`pct_area_municipio` é **recalculado** com a soma
+(`100 * area_ha / area_total_ha`), e não copiado da primeira linha, que
+seria o percentual de uma classe só.
+
 Por isso a soma das classes dá 98,3% e não 100%: nos municípios
 litorâneos a linha de costa do IBGE inclui água e ilhas que ficam fora
 da máscara do MapBiomas. É esperado, e não significa dado faltando.
@@ -989,6 +1088,8 @@ atualize `R/catalogo.R` (veja `data-raw/atualizar_catalogo.R`).
     │   ├── percentual.R       # calcular_percentual_municipal()
     │   ├── baixar_solos.R     # baixar_solos(), listar_*(), cache info
     │   ├── resumo.R           # resumir_solos() (1 linha por município)
+    │   ├── agregar_municipio.R # agregar_solos_mun() (soma qualquer recorte)
+    │   ├── agregar_nivel.R    # nivel = em baixar_solos()
     │   ├── cache.R            # índice e histórico (CSV)
     │   ├── cache_dir.R        # diretorio_cache_solos(), limpar_cache_solos()
     │   └── zzz.R              # opções

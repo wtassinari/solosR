@@ -2,6 +2,16 @@
 
 ## solosR 0.1.3
 
+- **[`agregar_solos_mun()`](https://wtassinari.github.io/solosR/reference/agregar_solos_mun.md):**
+  soma qualquer recorte da tabela (depois de
+  [`filter()`](https://dplyr.tidyverse.org/reference/filter.html)) em
+  uma linha por município, mantendo o primeiro valor não `NA` das demais
+  colunas e recalculando `pct_area_municipio`.
+- **`nivel` em
+  [`baixar_solos()`](https://wtassinari.github.io/solosR/reference/baixar_solos.md):**
+  agrega as classes da hierarquia (`class_level_0`..`class_level_4`) ou
+  `"total"` (uma linha por município) já na tabela devolvida, com
+  `n_classes`.
 - **[`resumir_solos()`](https://wtassinari.github.io/solosR/reference/resumir_solos.md):**
   soma as classes e devolve uma linha por município (e ano) com
   `area_total_ha`, `area_classes_ha`, `pct_area_classes`,

@@ -47,6 +47,7 @@ reference:
   - calcular_percentual_municipal
   - calcular_percentual_grupo
   - resumir_solos
+  - agregar_solos_mun
   - area_municipal_solos
 
 - title: Dados

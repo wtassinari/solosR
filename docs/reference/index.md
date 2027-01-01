@@ -35,6 +35,8 @@ município e área de referência.
 - [`resumir_solos()`](https://wtassinari.github.io/solosR/reference/resumir_solos.md)
   : Resumo municipal em uma linha (área mapeada, área total e
   percentual)
+- [`agregar_solos_mun()`](https://wtassinari.github.io/solosR/reference/agregar_solos_mun.md)
+  : Soma as linhas de uma tabela do solosR por município
 - [`area_municipal_solos()`](https://wtassinari.github.io/solosR/reference/area_municipal_solos.md)
   : Área total do município em hectares (EPSG:5880)
 

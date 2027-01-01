@@ -42,5 +42,5 @@ Estrutura criada:
 ``` r
 d <- diretorio_cache_solos(tempdir())
 basename(d)
-#> [1] "Rtmpy3w6N2"
+#> [1] "RtmpY1L8Uw"
 ```
