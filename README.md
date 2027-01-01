@@ -567,6 +567,27 @@ rj_g1 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
 # uma linha por município e classe detalhada (comportamento padrão)
 rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
 # useR = FALSE
+
+
+## Testar !!!!!!!!
+
+teste <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020, nivel = 1) 
+
+teste2 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020, nivel = 1)  |>
+  filter(classe == "Farming") |>
+  select(municipio, classe, valor_ha, area_total_ha, pct_area_municipio)
+
+desmatamento <- baixar_solos(variavel = "desmatamento", uf = "RJ", ano = 2020, nivel = 2) 
+
+desmatamento2 <- baixar_solos(variavel = "desmatamento", uf = "RJ", ano = 2020, nivel = 1) |>
+  filter(classe == "Forest") |>
+  select(municipio, classe, valor_ha, area_total_ha, pct_area_municipio)
+
+desmatamento0 <- baixar_solos(variavel = "desmatamento", uf = "RJ", ano = 2020) 
+
+desmatamento8 <- baixar_solos(variavel = "desmatamento", uf = "RJ", ano = 2020) |>
+  filter(classe_transicao == "Perda de Veg. Primária") |>
+  select(municipio, classe, valor_ha, area_total_ha, pct_area_municipio)
 ```
 
 | `nivel` | Coluna usada | Linhas no RJ 2020 | O que é |
