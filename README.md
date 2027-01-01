@@ -67,17 +67,16 @@ O MapBiomas classifica, **todo ano desde 1985**, o uso e a cobertura da terra no
 
 Em epidemiologia e saúde coletiva, essas classes ajudam a descrever a **exposição ambiental e contextual** da população:
 
-| Pergunta de pesquisa / Agravo | Variável / recorte no `solosR` | Tema / Status |
+| Tipo de exposição / cenário territorial | Variável / recorte no `solosR` | Tema / Status |
 | :--- | :--- | :--- |
-| **Arboviroses** (dengue, zika, chikungunya): há maior risco em áreas urbanas adensadas ou com acúmulo hídrico? | `% Urban Area` (`cobertura_30m`, cód. 24), `%` de áreas alagadas/corpos d'água (`Wetland`, `River, Lake and Ocean`, `superficie_agua`) | Cobertura e uso / água (`estavel`) |
-| **Malária**: a transmissão se associa a bordas de floresta, garimpo ou alteração recente da cobertura? | `% Forest` (cód. 3, 4, 5, 6, 49), `desmatamento`, `mineracao` (garimpo / `Mining`, cód. 30), `superficie_agua` | Cobertura e uso / água (`estavel`) |
-| **Leishmanioses** (tegumentar e visceral): qual o papel da transição floresta–área antropizada e periurbana? | `desmatamento`, `vegetacao_secundaria`, `% Mosaic of Uses` (cód. 21), `% Urban Area` (cód. 24) e `% Forest` | Cobertura e uso (`estavel`) |
-| **Leptospirose**: há surtos após chuvas em municípios urbanizados, alagados ou com risco de inundação? | `% Urban Area`, `% Wetland` (cód. 11), `superficie_agua`, `risco_inundacoes` *(BETA / GEE)* e `atmosfera_precipitacao` *(raster externo)* | Cobertura e uso / risco climático (`estavel` + `BETA`/externo) |
-| **SRAG**: episódios graves acompanham picos de fumaça, queimadas ou sazonalidade climática? | `area_queimada_mensal`, `area_queimada_cobertura`, `fogo_severidade`; complementar com `atmosfera_qualidade_ar` *(raster externo / `sisamR`)* | Fogo (`estavel`) / atmosfera (externo) |
-| **Doenças cardiovasculares**: qual o peso de ilhas de calor, fumaça e exposição agrícola/ocupacional? | `% Urban Area`, `area_queimada_mensal`, `mineracao` (garimpo/poeira); complementar com `atmosfera_temperatura` e `atmosfera_qualidade_ar` *(externo / `climateR`, `sisamR`)* | Cobertura e fogo (`estavel`) / atmosfera (externo) |
-| **Câncer**: há associação ecológica com exposição agrícola intensiva, mineração ou poluentes? | `% Farming` (`Soybean`, `Sugar cane`, `Pasture`, `Cotton (beta)`), `mineracao` (garimpo/metais), `area_queimada_cobertura` | Cobertura e uso / fogo (`estavel`) |
-| **Intoxicações por agrotóxicos**: há mais registros onde há mais lavoura e pasto? | `%` agrícola (`Farming` / `Agriculture`: `Soybean`, `Sugar cane`, `Pasture`, `irrigacao`) | Cobertura e uso (`estavel`) |
-| **Deslizamentos e alagamentos** em cidades com encosta e rio | `risco_deslizamentos`, `risco_inundacoes` *(BETA)*, `% Urban Area` | Risco climático (`BETA` / `estavel`) |
+| **Exposição agrícola e a agrotóxicos** | `%` de `Farming` (`Pasture`, `Soybean`, `Sugar cane`, `irrigacao`, `agricultura_segunda_safra`) | Cobertura e uso (`estavel`) |
+| **Contato com bordas de floresta e transição** | `% Forest`, `desmatamento`, `vegetacao_secundaria`, `% Mosaic of Uses` | Cobertura e uso (`estavel`) |
+| **Ambientes alagados e dinâmica hídrica** | `% Wetland`, `superficie_agua`, `agua_frequencia` *(raster externo)* | Água / cobertura (`estavel` + externo) |
+| **Fumaça, cicatrizes e severidade do fogo** | `area_queimada_mensal`, `area_queimada_cobertura`, `fogo_severidade` | Fogo (`estavel`) |
+| **Urbanização e adensamento** | `% Urban Area` (`cobertura_30m`), `areas_urbanizadas` *(raster externo)* | Cobertura e uso (`estavel` + externo) |
+| **Mineração e garimpo** | `mineracao` (substância, atividade e superfície), `% Mining` | Cobertura e uso (`estavel`) |
+| **Suscetibilidade e risco climático** | `risco_deslizamentos`, `risco_inundacoes`, `risco_seguranca_hidrica` *(BETA)* | Risco climático (`BETA`) |
+| **Exposição atmosférica complementar** | `atmosfera_qualidade_ar`, `atmosfera_temperatura`, `atmosfera_precipitacao` *(externo)* | Atmosfera (externo / GEE) |
 
 As tabelas municipais do `solosR` reúnem a área da classe em hectares (`area_ha` / `valor_ha`), a área total do município (`area_total_ha`, malha do IBGE em EPSG:5880) e o percentual municipal (`pct_area_municipio`)[cite: 2]. Trabalhar com **percentuais** evita o viés do tamanho territorial e permite comparar municípios pequenos e grandes na mesma escala.
 
