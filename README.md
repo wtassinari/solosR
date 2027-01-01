@@ -78,7 +78,7 @@ Em epidemiologia e saúde coletiva, essas classes ajudam a descrever a **exposi�
 | **Suscetibilidade e risco climático** | `risco_deslizamentos`, `risco_inundacoes`, `risco_seguranca_hidrica` *(BETA)* | Risco climático (`BETA`) |
 | **Exposição atmosférica complementar** | `atmosfera_qualidade_ar`, `atmosfera_temperatura`, `atmosfera_precipitacao` *(externo)* | Atmosfera (externo / GEE) |
 
-As tabelas municipais do `solosR` reúnem a área da classe em hectares (`area_ha` / `valor_ha`), a área total do município (`area_total_ha`, malha do IBGE em EPSG:5880) e o percentual municipal (`pct_area_municipio`)[cite: 2]. Trabalhar com **percentuais** evita o viés do tamanho territorial e permite comparar municípios pequenos e grandes na mesma escala.
+As tabelas municipais do `solosR` reúnem a área da classe em hectares (`area_ha` / `valor_ha`), a área total do município (`area_total_ha`, malha do IBGE em EPSG:5880) e o percentual municipal (`pct_area_municipio`). Trabalhar com **percentuais** evita o viés do tamanho territorial e permite comparar municípios pequenos e grandes na mesma escala.
 
 > **Nota de manutenção:** confirme se `baixar_solos()` já entrega `pct_area_municipio` diretamente na versão atual do pacote ou se essa coluna ainda depende de `calcular_percentual_municipal()`.
 
@@ -121,17 +121,9 @@ cob_rj_3mun <- baixar_solos(
 
 ## De onde vêm os dados (procedência)
 
-1. **Uso e cobertura (numerador):** imagens de satélite (Landsat, 30 m) → classificação anual do **MapBiomas** → tabela oficial com a área da classe em hectares (`valor_ha` / `area_ha`).
-2. **Território municipal (denominador):** malha oficial do **IBGE** → `geobr::read_municipality()` → reprojeção para **EPSG:5880** (Albers *equal-area*, em metros) → área total do município (`area_total_ha`).
-3. **Proporção municipal:** calculada pelo **solosR**:
-
-$$\text{pct\_area\_municipio} = 100 \times \frac{\text{area\_ha}}{\text{area\_total\_ha}}$$
-
-| Etapa | Fonte / pacote | O que entrega |
-| :--- | :--- | :--- |
-| Área da classe | MapBiomas (tabelas oficiais) | Área por classe, município e ano (ha) |
-| Área do município | IBGE via `geobr` (`EPSG:5880`) | Área total de referência (`area_total_ha`) |
-| Percentual e auditoria | `solosR` | `pct_area_municipio` e checagem de divergência costeira |
+<p align="center">
+  <img src="man/figures/figura1.png" width="750" alt="Figura 1" />
+</p>
 
 > **Nota metodológica:** em municípios costeiros, a soma das classes pode divergir levemente da área total do IBGE (por exemplo, acima de 2%) devido às diferenças entre a máscara do MapBiomas e a malha municipal.
 
