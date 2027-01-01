@@ -16,53 +16,20 @@
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-**solosR** baixa, organiza e calcula o **percentual da área de cada município
-brasileiro** coberta por cada tipo de uso e cobertura da terra do
-[MapBiomas](https://brasil.mapbiomas.org/) (floresta, pastagem, soja, área
-urbanizada, água, área queimada...). A saída é uma tabela pronta para entrar
-em estudos ecológicos de saúde como **variável contextual** por município e
-ano.
+O **`solosR`** é um pacote em R que baixa, organiza e calcula o **percentual da área de cada município brasileiro** coberto por cada tipo de uso e cobertura da terra do **MapBiomas** — como floresta, pastagem, soja, área urbanizada, água e área queimada. O resultado é uma tabela por município e ano, pronta para entrar em **estudos ecológicos de saúde** como variável contextual do território.
 
-A filosofia é a mesma do [queimadasR](https://github.com/wtassinari/queimadasR)
-e do [desastresR](https://github.com/wtassinari/desastresR): funções simples,
-poucos argumentos, nomes em português e cache local. Nada é simulado: o que é
-devolvido é o que o MapBiomas publica.
+### O que ele faz na prática
 
----
+* **Baixa e padroniza** dados oficiais do MapBiomas sem exigir etapas manuais de pré-processamento.
+* **Calcula proporções municipais**, facilitando comparações entre cidades de tamanhos muito diferentes.
+* **Usa cache local**, evitando novos downloads a cada execução.
+* **Mantém rastreabilidade (sem simulação):** os valores devolvidos refletem o que o MapBiomas publica.
 
-## Para quem vem da saúde: o que é o MapBiomas e por que isso importa
+### Filosofia de uso
 
-O MapBiomas usa imagens de satélite (Landsat, com 30 m de resolução) para
-classificar, **todo ano desde 1985**, o que existe sobre cada pedaço do
-território brasileiro: floresta, campo, pastagem, lavouras, cidade, mina,
-água etc. É como um mapa anual de "o que tem no chão", em que cada pixel de
-30 × 30 m recebe um código de classe.
-
-Para epidemiologia, essas classes funcionam como medidas do **ambiente onde
-as pessoas vivem**:
-
-| Pergunta de pesquisa (exemplo) | Variável do solosR | Tema |
-|:---|:---|:---|
-| Há mais intoxicações por agrotóxicos onde há mais lavoura e pasto? | % de área agrícola (`Soja`, `Sugar cane`, `Pasture`, `Agriculture`) | cobertura e uso |
-| Doenças transmitidas por vetores em área de floresta ou de alagado? | % `Forest`, % `Wetland` | cobertura e uso, água |
-| O efeito da poluição do ar é maior onde há mais queimada? | área queimada (ha) e % do município queimado | fogo |
-| Deslizamentos e alagamentos em cidades com encosta e rio? | áreas urbanas suscetíveis (BETA) | risco climático |
-| Urbanização e densidade populacional | % `Urban Area` | cobertura e uso |
-
-Toda tabela do solosR traz a **área em hectares** (`area_ha`, igual a
-`valor_ha`), a **área total do município** (`area_total_ha`, malha do IBGE
-em EPSG:5880) e o **percentual do município** (`pct_area_municipio`).
-`baixar_solos()` já devolve as três colunas, sem precisar chamar outra
-função. Com esses percentuais você não depende do tamanho do município e
-pode comparar municípios grandes e pequenos.
-
-```r
-# 3 municípios do RJ, por nome e por código, em 2020
-d <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
-                  municipio = c("Paraty", "Angra dos Reis", "3304557"))
-subset(d, classe_pt %in% c("Formação Florestal", "Área Urbanizada"),
-       select = c(municipio, classe_pt, area_ha, area_total_ha, pct_area_municipio))
-```
+Assim como o `queimadasR` (https://github.com/wtassinari/queimadasR), o pacote prioriza:
+* Funções diretas e poucos argumentos;
+* Fluxo reprodutível para análises ambientais e epidemiológicas.
 
 ---
 
@@ -72,8 +39,6 @@ subset(d, classe_pt %in% c("Formação Florestal", "Área Urbanizada"),
 # install.packages("remotes")
 remotes::install_github("wtassinari/solosR")
 
-# uma versão específica (tag ou commit)
-remotes::install_github("wtassinari/solosR@v0.1.0")
 ```
 
 O `remotes` (ou `pak::pkg_install("wtassinari/solosR")`) baixa o código do
@@ -93,126 +58,103 @@ O pacote depende de `geobr` (malha municipal do IBGE), `sf`, `httr2`,
 `readxl`, `cli`, `rlang` e `tibble`. `arrow` é opcional (para salvar em
 Parquet).
 
+
 ---
+
+## Para quem vem da saúde: o que é o MapBiomas e por que isso importa
+
+O MapBiomas classifica, **todo ano desde 1985**, o uso e a cobertura da terra no Brasil a partir de imagens de satélite (Landsat, ~30 m de resolução). Na prática, funciona como um mapa anual do que existe no território — cada pixel (30 × 30 m) recebe uma classe, como floresta, vegetação campestre, pastagem, lavouras, mineração, água ou área urbanizada.
+
+Em epidemiologia e saúde coletiva, essas classes ajudam a descrever a **exposição ambiental e contextual** da população:
+
+| Pergunta de pesquisa (exemplo) | Variável / recorte no `solosR` | Tema |
+| :--- | :--- | :--- |
+| Há mais intoxicações por agrotóxicos onde há mais lavoura e pasto? | % de área agrícola (`Soja`, `Sugar cane`, `Pasture`, `Agriculture`) | Cobertura e uso |
+| Doenças transmitidas por vetores em áreas de floresta ou alagadas? | % `Forest`, % `Wetland` | Cobertura e uso / água |
+| O efeito da poluição do ar é maior onde há mais fogo? | Área queimada (ha) e % do município queimado | Fogo |
+| Deslizamentos e alagamentos em cidades com encostas e rios? | Áreas urbanas suscetíveis *(BETA)* | Risco climático |
+| Urbanização e densidade populacional | % `Urban Area` | Cobertura e uso |
+
+As tabelas municipais do `solosR` reúnem a área da classe em hectares (`area_ha` / `valor_ha`), a área total do município (`area_total_ha`, malha do IBGE em EPSG:5880) e o percentual municipal (`pct_area_municipio`)[cite: 2]. Trabalhar com **percentuais** evita o viés do tamanho territorial e permite comparar municípios pequenos e grandes na mesma escala.
+
+> **Nota de manutenção:** confirme se `baixar_solos()` já entrega `pct_area_municipio` diretamente na versão atual do pacote ou se essa coluna ainda depende de `calcular_percentual_municipal()`.
+
+## Quick start
+
+```r
+library(dplyr)
+library(solosR)
+
+# 1. Cobertura da terra (30 m, 2020) para todos os municípios do RJ
+#    Na primeira execução, baixa o arquivo oficial e salva no cache local.
+cob_rj <- baixar_solos(
+  variavel = "cobertura_30m",
+  uf = "RJ",
+  ano = 2020
+)
+
+# 2. Recortes temáticos com as colunas principais
+#    Nota: em `cob_rj`, os nomes de colunas e o cálculo de percentual
+#    podem depender de `calcular_percentual_municipal()` conforme a versão.
+colunas_base <- c("municipio", "classe_pt", "area_ha", "area_total_ha", "pct_area_municipio")
+
+cob_rj_floresta <- cob_rj |>
+  filter(classe_pt == "Formação Florestal") |>
+  select(all_of(colunas_base))
+
+cob_rj_urbana <- cob_rj |>
+  filter(classe_pt == "Área Urbanizada") |>
+  select(all_of(colunas_base))
+
+# 3. Recorte pontual: 3 municípios do RJ (aceita nome ou código IBGE de 7 dígitos)
+#    Usa outro nome de objeto para não sobrescrever `cob_rj`.
+cob_rj_3mun <- baixar_solos(
+  variavel = "cobertura_30m",
+  uf = "RJ",
+  ano = 2020,
+  municipio = c("Paraty", "Angra dos Reis", "3304557")
+)
+```
 
 ## De onde vêm os dados (procedência)
 
-Toda variável do solosR tem uma origem rastreável. O caminho é sempre o
-mesmo:
+1. **Uso e cobertura (numerador):** imagens de satélite (Landsat, 30 m) → classificação anual do **MapBiomas** → tabela oficial com a área da classe em hectares (`valor_ha` / `area_ha`).
+2. **Território municipal (denominador):** malha oficial do **IBGE** → `geobr::read_municipality()` → reprojeção para **EPSG:5880** (Albers *equal-area*, em metros) → área total do município (`area_total_ha`).
+3. **Proporção municipal:** calculada pelo **solosR**:
 
-```
-Satélite (imagens)  ->  MapBiomas (classificação)  ->  tabela oficial (área em ha)
-                                                            |
-                    IBGE (malha municipal)  ->  geobr  ->  área do município (EPSG:5880)
-                                                            |
-                                        solosR:  pct_area_municipio = 100 x area_ha / area_total_ha
-```
+$$\text{pct\_area\_municipio} = 100 \times \frac{\text{area\_ha}}{\text{area\_total\_ha}}$$
 
-**1. As imagens de satélite.** O MapBiomas usa o arquivo histórico do
-**Landsat** (satélites Landsat 5, 7, 8 e 9, da NASA/USGS, pixel de 30 × 30 m,
-mais de 40 anos de imagens) e, para a coleção de 10 m, o **Sentinel-2** (ESA).
-Cada pixel de um município tem uma "história" anual de uso da terra.
+| Etapa | Fonte / pacote | O que entrega |
+| :--- | :--- | :--- |
+| Área da classe | MapBiomas (tabelas oficiais) | Área por classe, município e ano (ha) |
+| Área do município | IBGE via `geobr` (`EPSG:5880`) | Área total de referência (`area_total_ha`) |
+| Percentual e auditoria | `solosR` | `pct_area_municipio` e checagem de divergência costeira |
 
-**2. A classificação (MapBiomas).** O MapBiomas é uma iniciativa de uma rede
-de universidades, ONGs e empresas de tecnologia, com coordenação do
-MapBiomas Brasil (<https://brasil.mapbiomas.org/>). Com o **Google Earth
-Engine** e algoritmos de aprendizado de máquina, mais revisão de
-especialistas em cada bioma, a rede atribui a cada pixel uma classe de uso e
-cobertura, todo ano desde 1985. A versão atual é a **Coleção 11**. Para
-saber como as classes foram definidas (por exemplo, quando um pasto vira
-"mosaico de usos"), leia o *Código do MapBiomas* no site.
+> **Nota metodológica:** em municípios costeiros, a soma das classes pode divergir levemente da área total do IBGE (por exemplo, acima de 2%) devido às diferenças entre a máscara do MapBiomas e a malha municipal.
 
-**3. As tabelas de estatísticas.** Para cada bioma, estado e município, o
-MapBiomas publica uma planilha oficial com a **área em hectares** de cada
-classe, em cada ano, em <https://brasil.mapbiomas.org/downloads/estatisticas/>.
-São essas planilhas que o `baixar_solos()` baixa e padroniza. O solosR **não
-recalcula** nada a partir das imagens: o número que você recebe é o mesmo que
-aparece na planilha oficial.
+### 1. As imagens de satélite
+O MapBiomas utiliza a série histórica do **Landsat** (satélites Landsat 5, 7, 8 e 9, NASA/USGS, pixels de 30 × 30 m, com mais de 40 anos de cobertura) e, para produtos de maior detalhe espacial (10 m), o **Sentinel-2** (ESA). Na prática, cada pixel municipal ganha uma trajetória anual de uso e cobertura da terra.
 
-**4. A área do município.** O denominador do percentual vem da **malha
-municipal oficial do IBGE**, obtida pelo pacote
-[geobr](https://github.com/ipeaGDS/geobr) do IPEA, reprojetada para o
-**EPSG:5880**. O EPSG:5880 é a projeção Albers *equal-area* para o Brasil:
-uma projeção que preserva área (a distância e a forma ficam levemente
-distorcidas, mas a área não), que é o que interessa para calcular
-percentual. Na prática:
+### 2. A classificação (MapBiomas)
+Coordenado pelo **MapBiomas Brasil** (<https://brasil.mapbiomas.org/>), o projeto reúne uma rede de universidades, ONGs e empresas de tecnologia. Com **Google Earth Engine**, algoritmos de aprendizado de máquina e revisão de especialistas por bioma, a rede atribui uma classe anual a cada pixel desde 1985 (referência: **Coleção 11**). Para entender os critérios de transição — como quando uma pastagem passa a *Mosaico de usos* —, consulte o *Código do MapBiomas* no site.
 
-```r
-mun <- geobr::read_municipality(code_muni = "RJ", year = 2020) |>
-  sf::st_transform(5880) |>
-  dplyr::mutate(area_km2 = as.numeric(sf::st_area(.)) / 1e6)
-# area_total_ha = area_km2 * 100
-```
+### 3. As tabelas de estatísticas
+Para biomas, estados e municípios, o MapBiomas publica planilhas oficiais com a área em hectares por classe e ano em <https://brasil.mapbiomas.org/downloads/estatisticas/>. A função `baixar_solos()` baixa e padroniza esses arquivos; o `solosR` **não recalcula** áreas a partir de rasters, devolvendo os valores publicados na origem.
 
-**5. O que o solosR acrescenta.** Padroniza nomes e códigos (código IBGE de
-7 dígitos, UF, ano, classes), junta a área da classe com a área do município
-e faz uma **auditoria**: se a soma das classes não bate com a malha do IBGE,
-o município recebe `auditoria = "divergente"`. Isso acontece principalmente
-na beira do mar (a máscara do MapBiomas e a linha de costa do IBGE não são
-idênticas) e em áreas onde houve fusão ou criação de municípios.
+### 4. A área do município (denominador)
+O denominador dos percentuais vem da malha municipal oficial do **IBGE**, obtida via [**geobr**](https://github.com/ipeaGDS/geobr) (IPEA) e reprojetada para **EPSG:5880** (Albers *equal-area* para o Brasil). Essa projeção preserva áreas (com pequenas distorções de forma ou distância), o que é adequado para proporções territoriais.
 
-**Relação com o `datazoom.amazonia`.** O
-[datazoom.amazonia](https://github.com/datazoompuc/datazoom.amazonia) é o
-pacote do projeto [Data Zoom](https://datazoom.com.br/amazonia/en/) (PUC-Rio,
-FGV e parceiros), que baixa e organiza dados da Amazônia Legal (desmatamento,
-uso da terra, emissões, agropecuária, mineração...) de fontes como INPE,
-MapBiomas e IBGE. Para o uso da terra, ele tem `load_mapbiomas()`, que
-devolve as estatísticas do MapBiomas já em formato long (`municipality`,
-`state`, `year`, `class_level_1` a `class_level_4`, `value`):
+### 5. O que o `solosR` acrescenta
+O pacote padroniza nomes e códigos (código IBGE de 7 dígitos, UF, ano e classes), cruza a área da classe com a área municipal e executa uma **auditoria**: quando a soma das classes diverge da malha do IBGE além da tolerância, o registro recebe `auditoria = "divergente"`[cite: 3]. Isso ocorre sobretudo em municípios costeiros (diferença entre máscara do MapBiomas e linha de costa do IBGE) e em áreas com fusão ou criação de municípios.
 
-```r
-# opcional: precisa de internet e de acesso ao Google Drive do MapBiomas
-if (requireNamespace("datazoom.amazonia", quietly = TRUE)) {
-  cobertura_dz <- datazoom.amazonia::load_mapbiomas(
-    dataset = "mapbiomas_cover", raw_data = FALSE,
-    geo_level = "municipality", language = "eng"
-  )
-}
-```
+### Relação com o `datazoom.amazonia`
+O [**datazoom.amazonia**](https://github.com/datazoompuc/datazoom.amazonia), do projeto [Data Zoom](https://datazoom.com.br/amazonia/en/) (PUC-Rio, FGV e parceiros), reúne dados da Amazônia Legal (desmatamento, uso da terra, emissões, agropecuária, mineração etc.) a partir de fontes como INPE, MapBiomas e IBGE[cite: 3]. Para cobertura do solo, sua função `load_mapbiomas()` retorna estatísticas em formato longo (`municipality`, `state`, `year`, `class_level_1` a `class_level_4`, `value`); o `solosR` complementa esse ecossistema com foco nacional, nomes/rótulos em português, cálculo de percentual em `EPSG:5880`, auditoria territorial e rotas explícitas para o que não é tabular[cite: 3].
 
-O solosR segue a mesma filosofia (tabela long, `cod_municipio`, `ano`,
-classes hierárquicas, cache local, leitura das planilhas oficiais) e acrescenta
-o cálculo do percentual sobre a área do município (EPSG:5880) e o catálogo
-dos 8 eixos do MapBiomas com o status de cada variável. Se o download pelo
-site do MapBiomas estiver bloqueado, o `datazoom.amazonia` é uma boa
-alternativa para obter a mesma base e passar para
-`calcular_percentual_municipal()`. Créditos completos na seção
-[Créditos](#créditos-e-agradecimentos).
+> **Alternativa de acesso:** se o download direto pelo site do MapBiomas estiver bloqueado (por firewall, TLS ou mudança de URL), o `datazoom.amazonia` é uma boa rota para obter a mesma base tabular e repassá-la para `calcular_percentual_municipal()`.
+
 
 ---
 
-## Créditos e agradecimentos
-
-O solosR não existiria sem o trabalho de outras pessoas e projetos. Se você
-usar o pacote, cite também estas fontes:
-
-| Projeto | Papel no solosR | Onde saber mais |
-|:---|:---|:---|
-| **MapBiomas** | Fonte de todas as variáveis de uso e cobertura, fogo, água, mineração etc. | <https://brasil.mapbiomas.org/>, Coleção 11 |
-| **Data Zoom / `datazoom.amazonia`** | Referência de arquitetura e pipeline (tabela long, cache, leitura das estatísticas do MapBiomas); fonte alternativa (`load_mapbiomas()`) quando o download oficial está bloqueado | <https://github.com/datazoompuc/datazoom.amazonia>, <https://datazoom.com.br/amazonia/en/> |
-| **geobr (IPEA)** | Malha municipal oficial do IBGE | <https://github.com/ipeaGDS/geobr> |
-| **IBGE** | Malha municipal e códigos de município | <https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html> |
-| **Google Earth Engine** | Plataforma em que o MapBiomas processa as imagens | <https://earthengine.google.com/> |
-| **USGS / NASA (Landsat)** | Imagens de satélite de 30 m | <https://www.usgs.gov/landsat-missions> |
-| **ESA (Sentinel-2)** | Imagens de 10 m para a coleção de 10 m | <https://www.copernicus.eu/> |
-| **Proj.4 / GDAL / PROJ** | Sistema de coordenadas e EPSG:5880 | <https://epsg.io/5880> |
-
-Os pacotes `desastresR`, `sisamR`, `queimadasR` e `climateR` do mesmo autor
-inspiraram a estrutura (nomes em português, cache local, mensagens com
-`cli`).
-
-Se você usa o solosR em um artigo, uma citação sugerida (veja também
-`citation("solosR")`):
-
-> Tassinari, W. *solosR: percentuais municipais de uso e cobertura da terra
-> do MapBiomas para o Brasil*. Pacote R, versão 0.1.1.
-> https://github.com/wtassinari/solosR
-
-e, obrigatoriamente, o MapBiomas:
-
-> MapBiomas Brasil. *Coleção 11 da série anual de mapas de cobertura e uso de
-> solo do Brasil*. https://brasil.mapbiomas.org (Souza et al., 2020,
-> *Remote Sensing* 12(17):2735, https://doi.org/10.3390/rs12172735).
 
 ---
 
@@ -1052,63 +994,38 @@ reclamar que a URL caiu, rode `verificar_fontes_solos()`, confira
 
 ---
 
-## Estrutura do repositório
+## Créditos e agradecimentos
 
-```
-solosR/
-├── DESCRIPTION            # metadados e dependências
-├── NAMESPACE              # gerado pelo roxygen2
-├── NEWS.md
-├── README.md
-├── _pkgdown.yml           # site de documentação
-├── R/
-│   ├── solosR-package.R   # documentação do pacote
-│   ├── condicoes.R        # erro()/aviso()/info() com cli
-│   ├── normalizar.R       # código IBGE, UF, ano, classes
-│   ├── catalogo.R         # temas, variáveis, status, fontes e URLs
-│   ├── fontes.R           # download (httr2, Google Drive, zip), verificar_fontes_solos()
-│   ├── ler_tabelas.R      # leitura xlsx e padronização (esquema canônico)
-│   ├── area_municipal.R   # geobr + EPSG:5880 -> area_total_ha
-│   ├── percentual.R       # calcular_percentual_municipal()
-│   ├── baixar_solos.R     # baixar_solos(), listar_*(), cache info
-│   ├── resumo.R           # resumir_solos() (1 linha por município)
-│   ├── agregar_municipio.R # agregar_solos_mun() (soma qualquer recorte)
-│   ├── agregar_nivel.R    # nivel = em baixar_solos()
-│   ├── cache.R            # índice e histórico (CSV)
-│   ├── cache_dir.R        # diretorio_cache_solos(), limpar_cache_solos()
-│   └── zzz.R              # opções
-├── data/
-│   └── legenda_cobertura_col11.rda   # legenda oficial + nota de saúde
-├── data-raw/              # scripts que geram data/ e auditam o catálogo
-├── inst/
-│   ├── extdata/           # recorte RJ 2015-2020 (exemplos e vinheta)
-│   └── exemplos/          # scripts de exemplo (solosR e datazoom.amazonia)
-├── man/                   # Rd gerados + figures/logo.png (sticker)
-├── tests/testthat/        # testes unitários (mocks de schema, percentuais)
-└── vignettes/solosR.Rmd   # vinheta curta
-```
+O solosR não existiria sem o trabalho de outras pessoas e projetos. Se você
+usar o pacote, cite também estas fontes:
 
----
+| Projeto | Papel no solosR | Onde saber mais |
+|:---|:---|:---|
+| **MapBiomas** | Fonte de todas as variáveis de uso e cobertura, fogo, água, mineração etc. | <https://brasil.mapbiomas.org/>, Coleção 11 |
+| **Data Zoom / `datazoom.amazonia`** | Referência de arquitetura e pipeline (tabela long, cache, leitura das estatísticas do MapBiomas); fonte alternativa (`load_mapbiomas()`) quando o download oficial está bloqueado | <https://github.com/datazoompuc/datazoom.amazonia>, <https://datazoom.com.br/amazonia/en/> |
+| **geobr (IPEA)** | Malha municipal oficial do IBGE | <https://github.com/ipeaGDS/geobr> |
+| **IBGE** | Malha municipal e códigos de município | <https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html> |
+| **Google Earth Engine** | Plataforma em que o MapBiomas processa as imagens | <https://earthengine.google.com/> |
+| **USGS / NASA (Landsat)** | Imagens de satélite de 30 m | <https://www.usgs.gov/landsat-missions> |
+| **ESA (Sentinel-2)** | Imagens de 10 m para a coleção de 10 m | <https://www.copernicus.eu/> |
+| **Proj.4 / GDAL / PROJ** | Sistema de coordenadas e EPSG:5880 | <https://epsg.io/5880> |
 
-## Atualizando o sticker
+Os pacotes `desastresR`, `sisamR`, `queimadasR` e `climateR` do mesmo autor
+inspiraram a estrutura (nomes em português, cache local, mensagens com
+`cli`).
 
-O sticker (`man/figures/logo.png`) é um hexágono de 512 × 512 px com fundo
-transparente, gerado a partir da imagem original
-`Gemini_Generated_Image_7f4dfb8e6920c349.png`. Para trocar:
+Se você usa o solosR em um artigo, uma citação sugerida (veja também
+`citation("solosR")`):
 
-1. Salve a nova imagem com fundo transparente (PNG) fora do pacote.
-2. Recorte o hexágono, remova o ruído do fundo e redimensione para
-   512 × 512 px:
+> Tassinari, W. *solosR: percentuais municipais de uso e cobertura da terra
+> do MapBiomas para o Brasil*. Pacote R, versão 0.1.1.
+> https://github.com/wtassinari/solosR
 
-   ```r
-   # no R (pacote png) ou em qualquer editor de imagem
-   png::readPNG("novo_sticker.png")
-   ```
-3. Sobrescreva `man/figures/logo.png` (mesmo nome; o README usa caminho
-   relativo `<img src="man/figures/logo.png" align="right" width="180">`,
-   que funciona no GitHub e no pkgdown).
-4. Se quiser outro nome, atualize o `src` do README e `_pkgdown.yml`.
-5. Faça commit de `man/figures/logo.png` (o `inst/` não é necessário).
+e, obrigatoriamente, o MapBiomas:
+
+> MapBiomas Brasil. *Coleção 11 da série anual de mapas de cobertura e uso de
+> solo do Brasil*. https://brasil.mapbiomas.org (Souza et al., 2020,
+> *Remote Sensing* 12(17):2735, https://doi.org/10.3390/rs12172735).
 
 ---
 
