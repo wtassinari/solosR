@@ -247,11 +247,203 @@ Os temas complementares do **solosR** não seguem a mesma árvore hierárquica d
 | **Frequência de cultivos** | `classe` | `"1 ciclo"`, `"2 ciclos"` | Resume o número de safras/ciclos no recorte |
 | **Fogo, água** | `classe` (classe da cobertura queimada / tipo de água) | `"Formação Florestal"`, `"Pastagem"`, `"Água"` | Indica o alvo atingido pelo fogo ou a categoria hídrica |
 
-> **Dica de uso:** antes de encadear `filter()` ou `calcular_percentual_municipal()` em temas fora de `cobertura_30m`, rode `names()` ou `dplyr::glimpse()` no objeto retornado para confirmar quais colunas de classe estão preenchidas naquela variável[cite: 2].
+> **Dica de uso:** antes de encadear `filter()` ou `calcular_percentual_municipal()` em temas fora de `cobertura_30m`, rode `names()` ou `dplyr::glimpse()` no objeto retornado para confirmar quais colunas de classe estão preenchidas naquela variável.
+
+
+### 1. Listando os `temas`, `variaveis` e `classes` de uso de solo
+
+```r
+# Lista os 8 eixos do MapBiomas e o que o solosR faz com cada um
+listar_temas_solos()
+
+# Catálogo completo de variáveis (status, anos disponíveis e rota de acesso)
+listar_variaveis_solos()
+
+# Legenda oficial da Coleção 11 com nomes em português e notas de uso em saúde
+listar_classes_solos()
+
+# Confere onde está o cache local e o que já foi baixado
+diretorio_cache_solos()
+info_base_solos()
+```
+
+### 2. Cobertura Florestal (RJ, 2020)
+
+```r
+library(solosR)
+library(dplyr)
+
+# 1. Cobertura 30 m do RJ em 2020 (detalhamento completo)
+cobertura_rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
+
+# 2. Calcula percentual municipal agregado no nível 1
+#    (Forest, Farming, Herbaceous and Shrubby Vegetation, Non vegetated area, Water)
+pct_rj <- calcular_percentual_municipal(cobertura_rj, uf = "RJ", nivel = 1)
+
+
+# 3. Mesmo recorte agregado no nível 1 (confira se `nivel = 1` é aceito na sua versão)
+cobertura_rj_nivel1 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020, nivel = 1)
+
+# 4. Filtra "Farming" e mantém colunas principais
+cobertura_rj_nivel1_farming <- cobertura_rj_nivel1 |>
+  filter(classe == "Farming") |>
+  select(municipio, classe, valor_ha, area_total_ha, pct_area_municipio)
+```
+
+### 3. Série temporal multi-ano + gráfico (`ggplot2`)
+Acompanha a evolução de **Agropecuária (`Farming`)** vs. **Floresta (`Forest`)** entre 2015 e 2020 nos municípios do RJ.
+
+```r
+library(solosR)
+library(dplyr)
+library(ggplot2)
+
+# 1. Baixa a série 2015-2020 para o RJ
+serie_rj <- baixar_solos(
+  variavel = "cobertura_30m",
+  uf = "RJ",
+  periodo = c(2015, 2020)
+)
+
+# 2. Calcula percentuais anuais por grupo (nível 1)
+serie_pct <- calcular_percentual_municipal(serie_rj, uf = "RJ", nivel = 1)
+
+# 3. Média municipal anual de Forest e Farming
+resumo_anual <- serie_pct |>
+  filter(class_level_1 %in% c("Forest", "Farming")) |>
+  group_by(ano, class_level_1) |>
+  summarise(
+    pct_medio = mean(pct_area_municipio, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# 4. Gráfico simples de tendência
+ggplot(resumo_anual, aes(x = ano, y = pct_medio, color = class_level_1)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Evolução média da cobertura do solo nos municípios do RJ (2015–2020)",
+    x = "Ano",
+    y = "Percentual médio do município (%)",
+    color = "Grupo (Nível 1)"
+  ) +
+  theme_minimal()
+```
+
+### 4. Combinando outros temas (Fogo, Desmatamento e Água)
+Mostra como consultar variáveis tabulares fora da cobertura de 30 m e como lidar de forma explícita com variáveis não tabulares (`raster_externo`).
+
+```r
+# Área queimada anual por classe de cobertura (MapBiomas Fogo)
+queimada_am <- baixar_solos(
+  variavel = "area_queimada_cobertura",
+  uf = "AM",
+  ano = 2023
+)
+calcular_percentual_municipal(queimada_am, uf = "AM", nivel = 4)
+
+# Desmatamento (perda de vegetação nativa) em um recorte de 2 anos
+desmat_am <- baixar_solos(
+  variavel = "desmatamento",
+  uf = "AM",
+  periodo = c(2015, 2025)
+)
+
+# Superfície de água
+agua_am <- baixar_solos(
+  variavel = "superficie_agua",
+  uf = "AM",
+  ano = 2020
+)
+
+# Exemplo de variável sem tabela municipal (status = "raster_externo")
+# Em vez de falhar silenciosamente, o pacote informa a rota oficial (GEE/SoilData)
+listar_variaveis_solos(tema = "solo")
+baixar_solos(variavel = "solo_estoque_carbono")
+```
 
 ---
 
-## O que dá para baixar (e o que não dá)
+### 3. Série temporal multi-ano + gráfico (`ggplot2`)
+Acompanha a evolução de **Agropecuária (`Farming`)** vs. **Floresta (`Forest`)** entre 2015 e 2020 nos municípios do RJ.
+
+```r
+library(solosR)
+library(dplyr)
+library(ggplot2)
+
+# 1. Baixa a série 2015-2020 para o RJ
+serie_rj <- baixar_solos(
+  variavel = "cobertura_30m",
+  uf = "RJ",
+  periodo = c(2015, 2020)
+)
+
+# 2. Calcula percentuais anuais por grupo (nível 1)
+serie_pct <- calcular_percentual_municipal(serie_rj, uf = "RJ", nivel = 1)
+
+# 3. Média municipal anual de Forest e Farming
+resumo_anual <- serie_pct |>
+  filter(class_level_1 %in% c("Forest", "Farming")) |>
+  group_by(ano, class_level_1) |>
+  summarise(
+    pct_medio = mean(pct_area_municipio, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# 4. Gráfico simples de tendência
+ggplot(resumo_anual, aes(x = ano, y = pct_medio, color = class_level_1)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Evolução média da cobertura do solo nos municípios do RJ (2015–2020)",
+    x = "Ano",
+    y = "Percentual médio do município (%)",
+    color = "Grupo (Nível 1)"
+  ) +
+  theme_minimal()
+```
+
+---
+
+### 4. Combinando outros temas (Fogo, Desmatamento e Água)
+Mostra como consultar variáveis tabulares fora da cobertura de 30 m e como lidar de forma explícita com variáveis não tabulares (`raster_externo`).
+
+```r
+library(solosR)
+
+# Área queimada anual por classe de cobertura (MapBiomas Fogo)
+queimada_rj <- baixar_solos(
+  variavel = "area_queimada_cobertura",
+  uf = "RJ",
+  ano = 2023
+)
+calcular_percentual_municipal(queimada_rj, uf = "RJ", nivel = 4)
+
+# Desmatamento (perda de vegetação nativa) em um recorte de 2 anos
+desmat_rj <- baixar_solos(
+  variavel = "desmatamento",
+  uf = "RJ",
+  periodo = c(2019, 2020)
+)
+
+# Superfície de água
+agua_rj <- baixar_solos(
+  variavel = "superficie_agua",
+  uf = "RJ",
+  ano = 2020
+)
+
+# Exemplo de variável sem tabela municipal (status = "raster_externo")
+# Em vez de falhar silenciosamente, o pacote informa a rota oficial (GEE/SoilData)
+listar_variaveis_solos(tema = "solo")
+baixar_solos(variavel = "solo_estoque_carbono")
+```
+
+
+---
+
+## O que dá para baixar (e o que não dá) - PArei !!!!!!!!!!!!!!!!!!
 
 O solosR separa com honestidade o que o MapBiomas publica como **tabela
 municipal** e o que só existe como **raster/GEE ou repositório externo**:
