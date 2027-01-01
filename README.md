@@ -157,7 +157,7 @@ O MapBiomas organiza as classes em uma **hierarquia de 5 níveis**. Quanto
 maior o número do nível, mais detalhada a classe:
 
 <p align="center">
-  <img src="man/figures/figura2.png" width="650" alt="Figura 2" />
+  <img src="man/figures/figura2.png" width="800" alt="Figura 2" />
 </p>
 
 
