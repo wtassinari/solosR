@@ -122,7 +122,7 @@ cob_rj_3mun <- baixar_solos(
 ## De onde vêm os dados (procedência)
 
 <p align="center">
-  <img src="man/figures/figura1.png" width="750" alt="Figura 1" />
+  <img src="man/figures/figura1.png" width="550" alt="Figura 1" />
 </p>
 
 > **Nota metodológica:** em municípios costeiros, a soma das classes pode divergir levemente da área total do IBGE (por exemplo, acima de 2%) devido às diferenças entre a máscara do MapBiomas e a malha municipal.
