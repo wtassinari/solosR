@@ -24,6 +24,6 @@ Invisivelmente, `tibble` com `fonte_id`, `n_linhas`, `n_municipios`,
 ``` r
 info_base_solos(cache_dir = tempfile("cache"))
 #> 
-#> Cache do solosR: /tmp/RtmpnsgKVc/cache10ad3346cde69 
+#> Cache do solosR: /tmp/Rtmpy3w6N2/cachef877d035e30 
 #>   (vazio) Use baixar_solos() ou atualizar_base_solos().
 ```

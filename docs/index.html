@@ -1415,134 +1415,10 @@ Natural/Antropic
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level4">
-<h4 id="juntando-as-classes-direto-no-baixar_solos-nivel-">Juntando as classes direto no <code>baixar_solos()</code>: <code>nivel =</code>
-<a class="anchor" aria-label="anchor" href="#juntando-as-classes-direto-no-baixar_solos-nivel-"></a>
-</h4>
-<p>Se você quer a tabela já somada (sem chamar outra função), use o argumento <code>nivel</code> em <code><a href="reference/baixar_solos.html">baixar_solos()</a></code>. Ele escolhe em qual nível da hierarquia do MapBiomas a soma é feita (<code>class_level_0</code> a <code>class_level_4</code>), ou <code>"total"</code> para somar tudo:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># uma linha por município: 92 linhas</span></span>
-<span><span class="va">rj_tot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span>
-<span>                       nivel <span class="op">=</span> <span class="st">"total"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># uma linha por município e grupo (Forest, Farming, Water...): 459 linhas</span></span>
-<span><span class="va">rj_g1</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span>
-<span>                      nivel <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># uma linha por município e classe detalhada (comportamento padrão)</span></span>
-<span><span class="va">rj</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span><span class="op">)</span></span>
-<span><span class="co"># useR = FALSE</span></span></code></pre></div>
-<table class="table">
-<colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
-</colgroup>
-<thead><tr class="header">
-<th align="left"><code>nivel</code></th>
-<th align="left">Coluna usada</th>
-<th align="right">Linhas no RJ 2020</th>
-<th align="left">O que é</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">
-<code>NULL</code> (padrão)</td>
-<td align="left"><code>class_level_4</code></td>
-<td align="right">1.093</td>
-<td align="left">Classe mais fina (Formação Florestal, Pastagem, Soja…)</td>
-</tr>
-<tr class="even">
-<td align="left"><code>4</code></td>
-<td align="left"><code>class_level_4</code></td>
-<td align="right">1.093</td>
-<td align="left">Igual ao padrão</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>3</code></td>
-<td align="left"><code>class_level_3</code></td>
-<td align="right">1.056</td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left"><code>2</code></td>
-<td align="left"><code>class_level_2</code></td>
-<td align="right">1.051</td>
-<td align="left">Formação Florestal, Pastagem, Agricultura…</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>1</code></td>
-<td align="left"><code>class_level_1</code></td>
-<td align="right">459</td>
-<td align="left">Forest, Herbaceous and Shrubby Vegetation, Farming, Non vegetated area, Water</td>
-</tr>
-<tr class="even">
-<td align="left"><code>0</code></td>
-<td align="left"><code>class_level_0</code></td>
-<td align="right">275</td>
-<td align="left">Natural, Antropic, Natural/Antropic</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>"total"</code></td>
-<td align="left">–</td>
-<td align="right"><strong>92</strong></td>
-<td align="left">Todas as classes somadas (<code>classe = "Total"</code>)</td>
-</tr>
-</tbody>
-</table>
-<p>Cada linha volta com <code>valor_ha</code> (soma das classes mais finas do grupo), <code>n_classes</code> (quantas classes foram somadas), e, com <code>percentual = TRUE</code>, <code>area_total_ha</code> e <code>pct_area_municipio</code>. A soma total é a mesma em qualquer nível (4.372.057 ha no RJ). Para um município só, por exemplo:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span>
-<span>             municipio <span class="op">=</span> <span class="st">"Paraty"</span>, nivel <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"classe"</span>, <span class="st">"valor_ha"</span>,</span>
-<span>                                                  <span class="st">"area_total_ha"</span>, <span class="st">"pct_area_municipio"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co"># useR = FALSE</span></span></code></pre></div>
-<table class="table">
-<thead><tr class="header">
-<th align="left">classe</th>
-<th align="right">valor_ha</th>
-<th align="right">area_total_ha</th>
-<th align="right">pct_area_municipio</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Farming</td>
-<td align="right">6.323,2</td>
-<td align="right">93.433,3</td>
-<td align="right">6,8</td>
-</tr>
-<tr class="even">
-<td align="left">Forest</td>
-<td align="right">83.904,7</td>
-<td align="right">93.433,3</td>
-<td align="right">89,8</td>
-</tr>
-<tr class="odd">
-<td align="left">Herbaceous and Shrubby Vegetation</td>
-<td align="right">922,3</td>
-<td align="right">93.433,3</td>
-<td align="right">1,0</td>
-</tr>
-<tr class="even">
-<td align="left">Non vegetated area</td>
-<td align="right">689,2</td>
-<td align="right">93.433,3</td>
-<td align="right">0,7</td>
-</tr>
-<tr class="odd">
-<td align="left">Water</td>
-<td align="right">426,3</td>
-<td align="right">93.433,3</td>
-<td align="right">0,5</td>
-</tr>
-</tbody>
-</table>
-<p>Variáveis sem hierarquia (fogo, por exemplo) geram o aviso <code>solosR_nivel_vazio</code> e voltam sem agregar.</p>
 <p>Por isso a soma das classes dá 98,3% e não 100%: nos municípios litorâneos a linha de costa do IBGE inclui água e ilhas que ficam fora da máscara do MapBiomas. É esperado, e não significa dado faltando.</p>
 <p>Atenção a um detalhe de malha: <code><a href="reference/resumir_solos.html">resumir_solos()</a></code> usa, por padrão, a malha do ano dos dados (2020 aqui), enquanto <code><a href="reference/baixar_solos.html">baixar_solos()</a></code> usa a malha mais recente do geobr. A área do Rio de Janeiro fica em 121.782,6 ha (malha 2020) ou 121.821,3 ha (malha atual), diferença de 0,03%. Para comparar anos diferentes, passe <code>ano_malha =</code> em <code><a href="reference/resumir_solos.html">resumir_solos()</a></code>.</p>
 <p>O resumo também aceita os mesmos recortes e o multi-ano:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># só Paraty, 2015 a 2020 (uma linha por ano)</span></span>
 <span><span class="fu"><a href="reference/resumir_solos.html">resumir_solos</a></span><span class="op">(</span><span class="va">cobertura_rj</span>, municipio <span class="op">=</span> <span class="st">"Paraty"</span>, periodo <span class="op">=</span> <span class="fl">2015</span><span class="op">:</span><span class="fl">2020</span><span class="op">)</span></span>
 <span><span class="co"># useR = FALSE</span></span></code></pre></div>
@@ -1626,7 +1502,7 @@ Natural/Antropic
 <div class="section level3">
 <h3 id="recorte-multi-ano">Recorte multi-ano<a class="anchor" aria-label="anchor" href="#recorte-multi-ano"></a>
 </h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Série 2015-2020 para os municípios do RJ</span></span>
 <span><span class="va">serie</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, periodo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2015</span>, <span class="fl">2020</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">serie_pct</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calcular_percentual_municipal.html">calcular_percentual_municipal</a></span><span class="op">(</span><span class="va">serie</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, nivel <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -1710,7 +1586,7 @@ Natural/Antropic
 <div class="section level4">
 <h4 id="roraima-como-o-estado-mudou-entre-2010-e-2020">Roraima: como o estado mudou entre 2010 e 2020<a class="anchor" aria-label="anchor" href="#roraima-como-o-estado-mudou-entre-2010-e-2020"></a>
 </h4>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rr</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RR"</span>, periodo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2010</span>, <span class="fl">2020</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">rr_pct</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calcular_percentual_municipal.html">calcular_percentual_municipal</a></span><span class="op">(</span><span class="va">rr</span>, uf <span class="op">=</span> <span class="st">"RR"</span>, nivel <span class="op">=</span> <span class="fl">1</span>, ano_malha <span class="op">=</span> <span class="fl">2020</span><span class="op">)</span></span>
 <span></span>
@@ -1760,7 +1636,7 @@ Natural/Antropic
 <div class="section level4">
 <h4 id="são-paulo-onde-ficam-as-lavouras">São Paulo: onde ficam as lavouras<a class="anchor" aria-label="anchor" href="#s%C3%A3o-paulo-onde-ficam-as-lavouras"></a>
 </h4>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"SP"</span>, ano <span class="op">=</span> <span class="fl">2020</span><span class="op">)</span></span>
 <span><span class="va">sp_pct</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calcular_percentual_municipal.html">calcular_percentual_municipal</a></span><span class="op">(</span><span class="va">sp</span>, uf <span class="op">=</span> <span class="st">"SP"</span>, nivel <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
@@ -1800,7 +1676,7 @@ Natural/Antropic
 <div class="section level4">
 <h4 id="minas-gerais-mineração-em-2020">Minas Gerais: mineração em 2020<a class="anchor" aria-label="anchor" href="#minas-gerais-minera%C3%A7%C3%A3o-em-2020"></a>
 </h4>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"mineracao"</span>, uf <span class="op">=</span> <span class="st">"MG"</span>, ano <span class="op">=</span> <span class="fl">2020</span><span class="op">)</span></span>
 <span><span class="va">mg_pct</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calcular_percentual_municipal.html">calcular_percentual_municipal</a></span><span class="op">(</span><span class="va">mg</span>, uf <span class="op">=</span> <span class="st">"MG"</span>, nivel <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
@@ -1845,7 +1721,7 @@ Natural/Antropic
 <div class="section level4">
 <h4 id="rio-de-janeiro-queimadas-de-2015-a-2020">Rio de Janeiro: queimadas de 2015 a 2020<a class="anchor" aria-label="anchor" href="#rio-de-janeiro-queimadas-de-2015-a-2020"></a>
 </h4>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># já vem com area_total_ha e pct_area_municipio</span></span>
 <span><span class="va">rj_q</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"area_queimada_cobertura"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, periodo <span class="op">=</span> <span class="fl">2015</span><span class="op">:</span><span class="fl">2020</span><span class="op">)</span></span>
 <span><span class="va">rj_qp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calcular_percentual_municipal.html">calcular_percentual_municipal</a></span><span class="op">(</span><span class="va">rj_q</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, nivel <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -1905,7 +1781,7 @@ Natural/Antropic
 <div class="section level4">
 <h4 id="rio-de-janeiro-perda-de-vegetação-nativa-desmatamento">Rio de Janeiro: perda de vegetação nativa (desmatamento)<a class="anchor" aria-label="anchor" href="#rio-de-janeiro-perda-de-vegeta%C3%A7%C3%A3o-nativa-desmatamento"></a>
 </h4>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rj_d</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"desmatamento"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, periodo <span class="op">=</span> <span class="fl">2010</span><span class="op">:</span><span class="fl">2020</span><span class="op">)</span></span>
 <span><span class="va">rj_dp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calcular_percentual_municipal.html">calcular_percentual_municipal</a></span><span class="op">(</span><span class="va">rj_d</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, nivel <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
@@ -2011,7 +1887,7 @@ Natural/Antropic
 <div class="section level4">
 <h4 id="rio-de-janeiro-superfície-de-água-coleção-5-2010-a-2020">Rio de Janeiro: superfície de água (Coleção 5, 2010 a 2020)<a class="anchor" aria-label="anchor" href="#rio-de-janeiro-superf%C3%ADcie-de-%C3%A1gua-cole%C3%A7%C3%A3o-5-2010-a-2020"></a>
 </h4>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rj_w</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"superficie_agua"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, periodo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2010</span>, <span class="fl">2020</span><span class="op">)</span><span class="op">)</span>  <span class="co"># 2010 a 2020</span></span>
 <span><span class="va">rj_wp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/calcular_percentual_municipal.html">calcular_percentual_municipal</a></span><span class="op">(</span><span class="va">rj_w</span>, uf <span class="op">=</span> <span class="st">"RJ"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">area_ha</span> <span class="op">~</span> <span class="va">ano</span>, data <span class="op">=</span> <span class="va">rj_wp</span>, FUN <span class="op">=</span> <span class="va">sum</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -2130,7 +2006,7 @@ Natural/Antropic
 <div class="section level4">
 <h4 id="um-ou-mais-municípios-com-área-total-e-percentual-prontos">Um ou mais municípios, com área total e percentual prontos<a class="anchor" aria-label="anchor" href="#um-ou-mais-munic%C3%ADpios-com-%C3%A1rea-total-e-percentual-prontos"></a>
 </h4>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span>
 <span>                  municipio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Paraty"</span>, <span class="st">"Angra dos Reis"</span>, <span class="st">"3304557"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">classe_pt</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Formação Florestal"</span>, <span class="st">"Pastagem"</span>, <span class="st">"Área Urbanizada"</span><span class="op">)</span>,</span>
@@ -2277,7 +2153,7 @@ i Pronto: 46 linhas, 3 município(s).</code></pre>
 <h3 id="indicadores-prontos-remanescente-florestal-e-vegetação-nativa">Indicadores prontos: remanescente florestal e vegetação nativa<a class="anchor" aria-label="anchor" href="#indicadores-prontos-remanescente-florestal-e-vegeta%C3%A7%C3%A3o-nativa"></a>
 </h3>
 <p>Um dos usos mais comuns em epidemiologia é o <strong>percentual de remanescente florestal</strong> (e o de <strong>vegetação nativa total</strong>) do município. <code><a href="reference/calcular_percentual_grupo.html">calcular_percentual_grupo()</a></code> soma sozinha as classes de cada grupo, para qualquer município, UF e ano ou período:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># cobertura do RJ, 2015 a 2020 (baixa o arquivo oficial na primeira vez)</span></span>
 <span><span class="va">rj</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, periodo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2015</span>, <span class="fl">2020</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -2292,7 +2168,7 @@ i Pronto: 46 linhas, 3 município(s).</code></pre>
 <span><span class="va">g2020</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">ano</span> <span class="op">==</span> <span class="fl">2020</span><span class="op">)</span></span>
 <span><span class="va">g2020</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">g2020</span><span class="op">$</span><span class="va">pct_area_municipio</span><span class="op">)</span>, <span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="op">]</span></span></code></pre></div>
 <p>Use <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> (e não <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>) quando o grupo tiver mais de uma classe. Também dá para filtrar pelos nomes em português com <code>coluna = "classe_pt"</code>:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/calcular_percentual_grupo.html">calcular_percentual_grupo</a></span><span class="op">(</span><span class="va">rj</span>, ano <span class="op">=</span> <span class="fl">2020</span>, coluna <span class="op">=</span> <span class="st">"classe_pt"</span>,</span>
 <span>                          grupos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Soja e cana"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Soja"</span>, <span class="st">"Cana-de-açúcar"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
@@ -2407,7 +2283,7 @@ i Pronto: 46 linhas, 3 município(s).</code></pre>
 <div class="section level3">
 <h3 id="variáveis-que-não-têm-tabela-municipal">Variáveis que não têm tabela municipal<a class="anchor" aria-label="anchor" href="#vari%C3%A1veis-que-n%C3%A3o-t%C3%AAm-tabela-municipal"></a>
 </h3>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/listar_variaveis_solos.html">listar_variaveis_solos</a></span><span class="op">(</span>tema <span class="op">=</span> <span class="st">"solo"</span><span class="op">)</span></span>
 <span><span class="co"># mostra status "raster_externo" e a rota (assets GEE do MapBiomas Solo,</span></span>
 <span><span class="co"># SoilData em https://data.inpe.br/geodinamica/soil/soil/)</span></span>
@@ -2452,7 +2328,7 @@ i Pronto: 46 linhas, 3 município(s).</code></pre>
 </tbody>
 </table>
 <p>Se o download automático estiver bloqueado (firewall, TLS, ou o MapBiomas ter republicado o arquivo), use <code>arquivos =</code>:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/baixar_solos.html">baixar_solos</a></span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span>
 <span>             arquivos <span class="op">=</span> <span class="st">"~/Downloads/MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.xlsx"</span><span class="op">)</span></span></code></pre></div>
 <hr>
@@ -2461,7 +2337,7 @@ i Pronto: 46 linhas, 3 município(s).</code></pre>
 <div class="section level2">
 <h2 id="cache-local-e-atualização">Cache local e atualização<a class="anchor" aria-label="anchor" href="#cache-local-e-atualiza%C3%A7%C3%A3o"></a>
 </h2>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/diretorio_cache_solos.html">diretorio_cache_solos</a></span><span class="op">(</span><span class="op">)</span>      <span class="co"># tools::R_user_dir("solosR", which = "cache")</span></span>
 <span><span class="fu"><a href="reference/info_base_solos.html">info_base_solos</a></span><span class="op">(</span><span class="op">)</span>            <span class="co"># o que já está no cache</span></span>
 <span><span class="fu"><a href="reference/ultima_atualizacao_solos.html">ultima_atualizacao_solos</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># data da última atualização</span></span>
@@ -2512,7 +2388,7 @@ i Pronto: 46 linhas, 3 município(s).</code></pre>
 <li><p>Salve a nova imagem com fundo transparente (PNG) fora do pacote.</p></li>
 <li>
 <p>Recorte o hexágono, remova o ruído do fundo e redimensione para 512 × 512 px:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># no R (pacote png) ou em qualquer editor de imagem</span></span>
 <span><span class="fu">png</span><span class="fu">::</span><span class="fu">readPNG</span><span class="op">(</span><span class="st">"novo_sticker.png"</span><span class="op">)</span></span></code></pre></div>
 </li>
@@ -2525,7 +2401,7 @@ i Pronto: 46 linhas, 3 município(s).</code></pre>
 <div class="section level2">
 <h2 id="como-citar">Como citar<a class="anchor" aria-label="anchor" href="#como-citar"></a>
 </h2>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"solosR"</span><span class="op">)</span></span></code></pre></div>
 <p>Cite também o MapBiomas: Souza et al. (2020), <em>Reconstructing Three Decades of Land Use and Land Cover Changes in Brazilian Biomes with Landsat Archive and Earth Engine</em>, Remote Sensing 12(17):2735, <a href="https://doi.org/10.3390/rs12172735" class="external-link uri">https://doi.org/10.3390/rs12172735</a>.</p>
 </div>

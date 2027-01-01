@@ -1,8 +1,5 @@
 # solosR 0.1.3
 
-* **`nivel` em `baixar_solos()`:** agrega as classes da hierarquia
-  (`class_level_0`..`class_level_4`) ou `"total"` (uma linha por
-  município) já na tabela devolvida, com `n_classes`.
 * **`resumir_solos()`:** soma as classes e devolve uma linha por município
   (e ano) com `area_total_ha`, `area_classes_ha`, `pct_area_classes`,
   `area_restante_ha`, `pct_area_restante`, `n_classes`, `n_classes_total`,
