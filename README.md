@@ -151,12 +151,15 @@ O [**datazoom.amazonia**](https://github.com/datazoompuc/datazoom.amazonia), do 
 ---
 
 
----
-
-## Como o MapBiomas classifica o solo (em 5 minutos)
+## Como o MapBiomas classifica o solo
 
 O MapBiomas organiza as classes em uma **hierarquia de 5 níveis**. Quanto
 maior o número do nível, mais detalhada a classe:
+
+<p align="center">
+  <img src="man/figures/figura2.png" width="650" alt="Figura 2" />
+</p>
+
 
 ```
 Nível 0        Nível 1              Nível 2        Nível 3            Nível 4 (classe)
