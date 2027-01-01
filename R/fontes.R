@@ -119,13 +119,17 @@ obter_bruto <- function(f, cache_dir, sobrescrever = FALSE, usar_cache = TRUE,
   }
   destino <- caminho_bruto(cache_dir, f)
   if (isTRUE(usar_cache) && file.exists(destino) && !isTRUE(sobrescrever)) {
-    if (isTRUE(verbose)) info("Usando cache: ", f$id)
+    if (isTRUE(verbose)) info("Arquivo no cache: ", basename(destino), " (",
+                              fmt_bytes(file.size(destino)), ")")
     return(destino)
   }
   if (is.null(f$url) || is.na(f$url)) {
     erro("solosR_fonte", paste0("A fonte `", f$id, "` n\u00e3o tem URL cadastrada."))
   }
-  if (isTRUE(verbose)) info("Baixando ", f$id, " ...")
+  tam <- tamanho_remoto(f$url)
+  if (isTRUE(verbose)) info("Baixando ", basename(destino), " (", fmt_bytes(tam), ") de ",
+                            host_de(f$url), " ...")
+  t0 <- Sys.time()
   tmp <- paste0(destino, ".part")
   if (f$tipo == "drive") {
     baixar_drive(f$url, tmp)
@@ -133,7 +137,74 @@ obter_bruto <- function(f, cache_dir, sobrescrever = FALSE, usar_cache = TRUE,
     baixar_url(f$url, tmp, verbose = verbose)
   }
   file.rename(tmp, destino)
+  if (isTRUE(verbose)) {
+    seg <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    info("Download conclu\u00eddo: ", fmt_bytes(file.size(destino)), " em ",
+         fmt_num(seg, 1), " s -> ", basename(destino))
+  }
   destino
+}
+
+# Baixa vários arquivos ao mesmo tempo (download paralelo via libcurl).
+# Usado por baixar_solos() quando mais de uma tabela ainda n\u00e3o est\u00e1 no
+# cache. Arquivos com falha s\u00e3o apagados e baixados de novo, um a um,
+# com nova tentativa em obter_bruto().
+baixar_varios <- function(tab, cache_dir, sobrescrever = FALSE, usar_cache = TRUE,
+                          verbose = TRUE, max_ativo = 4L) {
+  sel <- tab$tipo %in% c("url", "xlsx", "http") & !is.na(tab$url)
+  if (!any(sel)) return(invisible(NULL))
+  tab <- tab[sel, , drop = FALSE]
+  dest <- vapply(seq_len(nrow(tab)), function(i) caminho_bruto(cache_dir, tab[i, ]),
+                 character(1))
+  falta <- !(isTRUE(usar_cache) & !isTRUE(sobrescrever) & file.exists(dest))
+  tab <- tab[falta, , drop = FALSE]; dest <- dest[falta]
+  if (!nrow(tab)) return(invisible(NULL))
+  reqs <- lapply(tab$url, function(u) {
+    httr2::request(u) |>
+      httr2::req_user_agent(user_agent_solosR()) |>
+      httr2::req_timeout(3600)
+  })
+  if (isTRUE(verbose)) {
+    info("Baixando ", nrow(tab), " arquivo(s) em paralelo: ", paste(tab$id, collapse = ", "))
+  }
+  t0 <- Sys.time()
+  ok <- tryCatch({
+    resp <- suppressMessages(httr2::req_perform_parallel(reqs, paths = dest,
+                                                         on_error = "continue",
+                                                         max_active = max_ativo,
+                                                         progress = FALSE))
+    vapply(resp, function(r) !inherits(r, "error") && httr2::resp_status(r) < 400 &&
+             file.exists(r$body) && file.size(r$body) > 0, logical(1))
+  }, error = function(e) rep(FALSE, nrow(tab)))
+  if (any(!ok)) unlink(dest[!ok])
+  if (isTRUE(verbose)) {
+    bytes <- sum(file.size(dest[ok]))
+    seg <- as.numeric(Sys.time() - t0, units = "secs")
+    info("Downloads conclu\u00eddos: ", sum(ok), "/", nrow(tab), " arquivo(s), ",
+         fmt_bytes(bytes), " em ", fmt_num(seg, 1), " s (",
+         fmt_bytes(bytes / max(seg, 1e-3)), "/s)")
+    if (any(!ok)) info("Falhou: ", paste(tab$id[!ok], collapse = ", "),
+                       " \u2014 tentando de novo, um a um.")
+  }
+  invisible(ok)
+}
+
+# Tamanho do arquivo remoto (HEAD; NA se indispon\u00edvel).
+tamanho_remoto <- function(url, tempo = 20) {
+  tryCatch({
+    h <- httr2::request(url) |>
+      httr2::req_user_agent(user_agent_solosR()) |>
+      httr2::req_method("HEAD") |>
+      httr2::req_timeout(tempo) |>
+      httr2::req_perform()
+    as.numeric(httr2::resp_header(h, "content-length"))
+  }, error = function(e) NA_real_)
+}
+
+# Dom\u00ednio da URL, para a mensagem de download.
+host_de <- function(url) {
+  h <- tryCatch(httr2::url_parse(url)$hostname, error = function(e) NA_character_)
+  if (is.null(h) || is.na(h)) url else h
 }
 
 # Extrai o xlsx/xlsm que cont\u00e9m as estat\u00edsticas municipais.
@@ -182,7 +253,8 @@ extrair_planilha <- function(bruto, f, cache_dir, sobrescrever = FALSE, verbose 
   }
   saida <- file.path(destino_dir, basename(alvo))
   if (isTRUE(sobrescrever) || !file.exists(saida)) {
-    if (isTRUE(verbose)) info("Extraindo ", basename(alvo), " ...")
+    if (isTRUE(verbose)) info("Descompactando ", basename(bruto), " -> ", basename(alvo), " (",
+                              paste(utils::head(sel, 5), collapse = ", "), ") ...")
     utils::unzip(bruto, files = alvo, exdir = destino_dir)
   }
   list(planilha = saida, bruto = bruto)

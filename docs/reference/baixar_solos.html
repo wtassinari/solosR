@@ -19,7 +19,7 @@ informa a rota de acesso ou gera erro orientativo
 
     <a class="navbar-brand me-2" href="../index.html">solosR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,12 +65,14 @@ informa a rota de acesso ou gera erro orientativo
 <span>  periodo <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  uf <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cod_municipio <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  municipio <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  formato <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tibble"</span>, <span class="st">"sf"</span>, <span class="st">"arrow"</span><span class="op">)</span>,</span>
 <span>  srid <span class="op">=</span> <span class="fl">4674L</span>,</span>
 <span>  usar_cache <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sobrescrever <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  arquivos <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nao_tabular <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"aviso"</span>, <span class="st">"erro"</span><span class="op">)</span>,</span>
+<span>  percentual <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cache_dir <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -109,7 +111,18 @@ aliases que se confundem com nomes de argumento.</p></dd>
 
 
 <dt id="arg-cod-municipio">cod_municipio<a class="anchor" aria-label="anchor" href="#arg-cod-municipio"></a></dt>
-<dd><p>Código(s) IBGE de 7 dígitos.</p></dd>
+<dd><p>Código(s) IBGE de 7 dígitos (um ou vários).</p></dd>
+
+
+<dt id="arg-municipio">municipio<a class="anchor" aria-label="anchor" href="#arg-municipio"></a></dt>
+<dd><p>Nome(s) do(s) município(s), um ou vários (ex.:
+<code>c("Paraty", "Angra dos Reis")</code>). Acentos, maiúsculas/minúsculas e o
+sufixo <code>" - UF"</code> são ignorados. Um nome parcial só é aceito se for
+inequívoco (ex.: <code>"Cachoeiras"</code> -&gt; Cachoeiras de Macacu); se for
+ambíguo, o pacote avisa e pede o nome completo ou o código. Nomes não
+encontrados geram um aviso (classe <code>"solosR_municipio_ausente"</code>).
+Pode ser combinado com <code>cod_municipio</code>: vale a união (todos os
+municípios pedidos). O recorte é aplicado depois da leitura da tabela.</p></dd>
 
 
 <dt id="arg-formato">formato<a class="anchor" aria-label="anchor" href="#arg-formato"></a></dt>
@@ -141,8 +154,19 @@ quando o download automático está bloqueado.</p></dd>
 tabela; <code>"erro"</code> interrompe.</p></dd>
 
 
+<dt id="arg-percentual">percentual<a class="anchor" aria-label="anchor" href="#arg-percentual"></a></dt>
+<dd><p>Se <code>TRUE</code> (padrão), a tabela volta com <code>area_ha</code> (área
+da classe no município), <code>area_total_ha</code> (área total do município, malha
+do IBGE/geobr em EPSG:5880) e <code>pct_area_municipio</code> (100 * <code>area_ha</code> /
+<code>area_total_ha</code>). Assim, <code>baixar_solos(...)</code> já entrega a tabela
+pronta, sem precisar chamar <code><a href="calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code>. Com
+<code>FALSE</code>, volta só <code>valor_ha</code>.</p></dd>
+
+
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
-<dd><p>Mostra mensagens.</p></dd>
+<dd><p>Mostra o andamento por etapa (preparo, download/cache,
+leitura e padronização, filtro do recorte), com tamanho e tempo do
+download. <code>FALSE</code> silencia tudo.</p></dd>
 
 
 <dt id="arg-cache-dir">cache_dir<a class="anchor" aria-label="anchor" href="#arg-cache-dir"></a></dt>
@@ -153,7 +177,9 @@ tabela; <code>"erro"</code> interrompe.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>tibble</code> com <code>fonte_id</code>, <code>tema</code>, <code>variavel</code>, <code>colecao</code>,
 <code>cod_municipio</code>, <code>municipio</code>, <code>uf</code>, <code>nome_uf</code>, <code>bioma</code>, <code>ano</code>,
-<code>valor_ha</code>, <code>classe_id</code>, <code>classe</code>, <code>classe_pt</code> e as colunas de classe.</p>
+<code>valor_ha</code>, <code>area_ha</code>, <code>classe_id</code>, <code>classe</code>, <code>classe_pt</code>, as colunas de
+classe e, com <code>percentual = TRUE</code>, <code>area_total_ha</code> e
+<code>pct_area_municipio</code> no fim.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -170,17 +196,55 @@ tabela; <code>"erro"</code> interrompe.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "fonte_id"           "tema"               "variavel"          </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "colecao"            "cod_municipio"      "municipio"         </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "uf"                 "nome_uf"            "bioma"             </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "ano"                "valor_ha"           "classe_id"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "classe"             "classe_pt"          "id"                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "country"            "regiao"             "municipality_state"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "class_level_0"      "class_level_1"      "class_level_2"     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [22] "class_level_3"      "class_level_4"      "cod_class_level_0" </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "cod_class_level_1"  "cod_class_level_2"  "cod_class_level_3" </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [28] "cod_class_level_4" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "ano"                "valor_ha"           "area_ha"           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "classe_id"          "classe"             "classe_pt"         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "id"                 "country"            "regiao"            </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "municipality_state" "class_level_0"      "class_level_1"     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [22] "class_level_2"      "class_level_3"      "class_level_4"     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "cod_class_level_0"  "cod_class_level_1"  "cod_class_level_2" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [28] "cod_class_level_3"  "cod_class_level_4"  "area_total_ha"     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [31] "pct_area_municipio"</span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># Download oficial (78 MB, cacheado)</span></span></span>
+<span class="r-in"><span><span class="co"># Download oficial (78 MB, cacheado), com verbose por etapa</span></span></span>
 <span class="r-in"><span><span class="va">rj2020</span> <span class="op">&lt;-</span> <span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Usando tabela padronizada em cache: cobertura_30m</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 1/5: preparando o pedido: variável(is), anos, UF e municípios</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Ano(s): 2020-2020</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> UF: RJ</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fonte(s) a processar: cobertura_30m</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Cache: /home/ubuntu/.cache/R/solosR (usar_cache = TRUE)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [cobertura_30m]: obtendo o arquivo oficial do MapBiomas (download</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   ou cache)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Arquivo no cache: cobertura_30m_drive.bin (74.7 MB)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: lendo a aba “COVERAGE_11” e padronizando código,</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   ano e classes</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: padronizado em 13,6 s: 44.813 linhas, 92</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), anos 1985-2025</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 4/5 [cobertura_30m]: aplicando o recorte: 44.813 -&gt; 1.093 linhas, 92</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), ano(s) 2020-2020</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 5/5: somando a área total do município (IBGE/geobr, EPSG:5880) para</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   calcular pct_area_municipio</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Pronto: 1.093 linhas, 92 município(s).</span>
+<span class="r-in"><span><span class="co"># Um ou vários municípios, por nome e/ou código</span></span></span>
+<span class="r-in"><span><span class="va">litoral</span> <span class="op">&lt;-</span> <span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span></span>
+<span class="r-in"><span>                        municipio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Paraty"</span>, <span class="st">"ANGRA DOS REIS"</span>, <span class="st">"3303302"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 1/5: preparando o pedido: variável(is), anos, UF e municípios</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Ano(s): 2020-2020</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> UF: RJ</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Municípios pedidos: 3 (Paraty, ANGRA DOS REIS)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fonte(s) a processar: cobertura_30m</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Cache: /home/ubuntu/.cache/R/solosR (usar_cache = TRUE)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [cobertura_30m]: obtendo o arquivo oficial do MapBiomas (download</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   ou cache)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Arquivo no cache: cobertura_30m_drive.bin (74.7 MB)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: lendo a aba “COVERAGE_11” e padronizando código,</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   ano e classes</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: padronizado em 10,3 s: 44.813 linhas, 92</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), anos 1985-2025</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 4/5 [cobertura_30m]: aplicando o recorte: 44.813 -&gt; 43 linhas, 3</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), ano(s) 2020-2020</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 5/5: somando a área total do município (IBGE/geobr, EPSG:5880) para</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   calcular pct_area_municipio</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Pronto: 43 linhas, 3 município(s).</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

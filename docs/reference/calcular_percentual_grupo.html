@@ -15,7 +15,7 @@ agrícola" para qualquer município, UF e ano ou período.'><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">solosR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,10 +59,12 @@ agrícola" para qualquer município, UF e ano ou período.</p>
 <span>  periodo <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  uf <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cod_municipio <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  municipio <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ano_malha <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tolerancia <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  cache_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  usar_cache <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  usar_cache <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -89,7 +91,7 @@ grupo é a própria classe.</p></dd>
 <code>"class_level_4"</code>, <code>"classe"</code>, <code>"classe_pt"</code> (nomes em português) etc.</p></dd>
 
 
-<dt id="arg-ano-periodo-uf-cod-municipio-ano-malha-tolerancia-cache-dir-usar-cache">ano, periodo, uf, cod_municipio, ano_malha, tolerancia, cache_dir, usar_cache<a class="anchor" aria-label="anchor" href="#arg-ano-periodo-uf-cod-municipio-ano-malha-tolerancia-cache-dir-usar-cache"></a></dt>
+<dt id="arg-ano-periodo-uf-cod-municipio-municipio-ano-malha-tolerancia-cache-dir-usar-cache-verbose">ano, periodo, uf, cod_municipio, municipio, ano_malha, tolerancia, cache_dir, usar_cache, verbose<a class="anchor" aria-label="anchor" href="#arg-ano-periodo-uf-cod-municipio-municipio-ano-malha-tolerancia-cache-dir-usar-cache-verbose"></a></dt>
 <dd><p>Como em <code><a href="calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code>. <code>periodo</code> pode ser um vetor
 de anos ou <code>c(primeiro, ultimo)</code>.</p></dd>
 
@@ -116,6 +118,13 @@ depois agrupa.</p>
 <span class="r-in"><span>  <span class="st">"Remanescente florestal"</span> <span class="op">=</span> <span class="st">"Forest"</span>,</span></span>
 <span class="r-in"><span>  <span class="st">"Vegetacao nativa"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Forest"</span>, <span class="st">"Herbaceous and Shrubby Vegetation"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="st">"Agropecuaria"</span> <span class="op">=</span> <span class="st">"Farming"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 1/4: conferindo os dados (1.093 linhas)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/4: aplicando o recorte: 92 município(s), ano(s) 2020-2020</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/4: obtendo a área total do município (geobr, malha 2020, EPSG:5880)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 4/4: calculando percentuais e auditoria da soma</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Auditoria da soma das classes x malha: 932 ok, 161 divergente(s) (tolerância</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   2%)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 4/4: agrupando 3 grupo(s) de classes</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 13</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   tema  variavel cod_municipio municipio uf      ano grupo area_ha area_total_ha</span>

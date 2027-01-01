@@ -12,10 +12,12 @@ calcular_percentual_grupo(
   periodo = NULL,
   uf = NULL,
   cod_municipio = NULL,
+  municipio = NULL,
   ano_malha = NULL,
   tolerancia = 2,
   cache_dir = NULL,
-  usar_cache = TRUE
+  usar_cache = TRUE,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -32,7 +34,7 @@ grupo é a própria classe.}
 \item{coluna}{Coluna usada para escolher as classes: \code{"class_level_1"} a
 \code{"class_level_4"}, \code{"classe"}, \code{"classe_pt"} (nomes em português) etc.}
 
-\item{ano, periodo, uf, cod_municipio, ano_malha, tolerancia, cache_dir, usar_cache}{Como em \code{\link[=calcular_percentual_municipal]{calcular_percentual_municipal()}}. \code{periodo} pode ser um vetor
+\item{ano, periodo, uf, cod_municipio, municipio, ano_malha, tolerancia, cache_dir, usar_cache, verbose}{Como em \code{\link[=calcular_percentual_municipal]{calcular_percentual_municipal()}}. \code{periodo} pode ser um vetor
 de anos ou \code{c(primeiro, ultimo)}.}
 }
 \value{

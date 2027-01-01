@@ -10,6 +10,7 @@ calcular_percentual_municipal(
   periodo = NULL,
   uf = NULL,
   cod_municipio = NULL,
+  municipio = NULL,
   nivel = 4L,
   por = NULL,
   area_ref = c("geobr", "fonte"),
@@ -17,7 +18,8 @@ calcular_percentual_municipal(
   tolerancia = 2,
   auditar = TRUE,
   cache_dir = NULL,
-  usar_cache = TRUE
+  usar_cache = TRUE,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -31,7 +33,11 @@ Equivale a passar vários valores em \code{ano}.}
 
 \item{uf}{UF(s) a incluir (sigla, nome ou código).}
 
-\item{cod_municipio}{Código(s) IBGE de 7 dígitos.}
+\item{cod_municipio}{Código(s) IBGE de 7 dígitos (um ou vários).}
+
+\item{municipio}{Nome(s) do(s) município(s) (um ou vários), sem se importar
+com acentos e caixa; aceita também códigos de 7 dígitos. Vale a união
+com \code{cod_municipio}. Nomes não encontrados geram aviso.}
 
 \item{nivel}{Nível hierárquico usado como classe (0 = mais geral, 4 =
 mais detalhado). Níveis inexistentes na tabela são ignorados e o nível

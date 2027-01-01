@@ -19,7 +19,7 @@ test_that("calcular_percentual_grupo() soma classes e respeita o denominador", {
   vn <- rio[rio$grupo == "Vegetacao nativa", ]
   fl <- rio[rio$grupo == "Florestas", ]
   expect_gte(vn$area_ha, fl$area_ha)
-  expect_equal(vn$pct_area_municipio, 100 * vn$area_ha / 120000)
+  expect_equal(vn$pct_area_municipio, 100 * vn$area_ha / area_mock("3304557"))
   expect_true(all(g$pct_area_municipio >= 0 & g$pct_area_municipio <= 100, na.rm = TRUE))
 })
 

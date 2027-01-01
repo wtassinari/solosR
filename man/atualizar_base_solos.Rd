@@ -28,7 +28,8 @@ tabulares.}
 
 \item{cache_dir}{Diretório de cache.}
 
-\item{verbose}{Mostra mensagens.}
+\item{verbose}{Mostra o andamento por etapa (download em paralelo,
+leitura e padronização). \code{FALSE} silencia tudo.}
 }
 \value{
 Invisivelmente, \code{tibble} com as atualizações feitas nesta chamada

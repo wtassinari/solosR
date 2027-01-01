@@ -167,3 +167,113 @@ separar_codigo_classe <- function(x) {
   rot <- sub("^\\s*[0-9]+(?:\\.[0-9]+)*\\.?\\s*", "", x)
   list(codigo = cod, rotulo = rot)
 }
+
+# Recorte municipal ---------------------------------------------------------
+
+# Chave do nome do município: sem acento, minúsculas, sem espaços e sem o
+# sufixo " - UF" que algumas tabelas usam ("Rio Claro - RJ"). Assim,
+# "Angra dos Reis", "ANGRA DOS REIS" e "Angra dos Reis - RJ" dão a mesma chave.
+chave_municipio <- function(x) {
+  x <- as.character(x)
+  x <- sub("\\s*-\\s*[A-Za-z]{2}\\s*$", "", x)
+  chave_texto(x)
+}
+
+# Prepara o recorte a partir de `cod_municipio` (códigos IBGE) e `municipio`
+# (nomes). Códigos de 7 dígitos passados em `municipio` são tratados como
+# código. Devolve `cods`, `nomes` (chaves) e `rotulos` (nome original de cada
+# chave, para as mensagens).
+resolver_recorte <- function(cod_municipio = NULL, municipio = NULL, uf = NULL) {
+  cods <- NULL
+  if (!is.null(cod_municipio)) {
+    cods <- padronizar_cod_municipio(cod_municipio, uf_esperada = uf,
+                                     origem = "cod_municipio")
+  }
+  nomes <- NULL
+  rotulos <- NULL
+  if (!is.null(municipio)) {
+    municipio <- as.character(municipio)
+    if (!length(municipio) || anyNA(municipio) || any(!nzchar(trimws(municipio)))) {
+      erro("solosR_arg", "`municipio` tem valor vazio ou NA. Passe nomes (\"Paraty\") ou códigos (\"3303807\").")
+    }
+    num <- grepl("^\\s*\\d{7}\\s*$", municipio)
+    if (any(num)) {
+      cods <- unique(c(cods, padronizar_cod_municipio(municipio[num], uf_esperada = uf,
+                                                      origem = "municipio")))
+      municipio <- municipio[!num]
+    }
+    if (length(municipio)) {
+      nomes <- chave_municipio(municipio)
+      rotulos <- stats::setNames(municipio, nomes)[!duplicated(nomes)]
+      nomes <- unique(nomes)
+    }
+  }
+  list(cods = if (length(cods)) cods else NULL, nomes = nomes, rotulos = rotulos)
+}
+
+recorte_vazio <- function(r) {
+  is.null(r) || (is.null(r$cods) && is.null(r$nomes))
+}
+
+# Resolve os nomes pedidos contra os nomes disponíveis na tabela.
+# Nome exato > prefixo único (ex.: "Cachoeiras" -> "Cachoeiras de Macacu").
+# Devolve as chaves encontradas e avisa sobre as ausentes/ambíguas.
+resolver_nomes <- function(disp, nomes, rotulos = NULL, fonte = NULL) {
+  rotulos <- rotulos %||% stats::setNames(nomes, nomes)
+  disp <- unique(disp[!is.na(disp)])
+  sup <- if (is.null(fonte)) "" else paste0(" em \u201c", fonte, "\u201d")
+  finais <- character(0)
+  ausentes <- character(0)
+  for (k in nomes) {
+    rot <- unname(rotulos[[k]])
+    if (k %in% disp) {
+      finais <- c(finais, k)
+      next
+    }
+    cand <- disp[startsWith(disp, k)]
+    if (length(cand) == 1L) {
+      cli::cli_inform(c("i" = paste0("Munic\u00edpio {.val ", rot,
+                                     "} n\u00e3o encontrado pelo nome exato; usando {.val ",
+                                     cand, "}.")))
+      finais <- c(finais, cand)
+    } else if (length(cand) > 1L) {
+      aviso(c("{.val {rot}} \u00e9 amb\u00edguo", sup, ": ", paste(utils::head(cand, 10), collapse = ", "), ".",
+              "i" = "Use o nome completo ou o c\u00f3digo IBGE de 7 d\u00edgitos."),
+            class = "solosR_municipio_ambiguo")
+    } else {
+      ausentes <- c(ausentes, rot)
+    }
+  }
+  if (length(ausentes)) {
+    aviso(c("Munic\u00edpio(s) n\u00e3o encontrado(s)", sup, ": ", paste(ausentes, collapse = ", "), ".",
+            "i" = "Acentos e mai\u00fasculas n\u00e3o importam; confira o nome ou passe o c\u00f3digo IBGE (7 d\u00edgitos)."),
+          class = "solosR_municipio_ausente")
+  }
+  finais
+}
+
+# Aplica o recorte municipal a uma tabela padronizada. Com códigos e nomes
+# juntos, vale a união (tudo o que foi pedido). Linhas sem `municipio`
+# (tabelas com só código) ficam com o filtro por nome.
+recortar_municipios <- function(d, recorte, fonte = NULL) {
+  if (recorte_vazio(recorte) || nrow(d) == 0) return(d)
+  cod <- as.character(d$cod_municipio)
+  tem_nome <- "municipio" %in% names(d) && any(!is.na(d$municipio))
+  ch <- if (tem_nome) chave_municipio(d$municipio) else rep(NA_character_, nrow(d))
+  sup <- if (is.null(fonte)) "" else paste0(" em \u201c", fonte, "\u201d")
+  mask <- rep(FALSE, nrow(d))
+  if (!is.null(recorte$cods)) {
+    pedidos <- as.character(recorte$cods[!is.na(recorte$cods)])
+    mask <- mask | cod %in% pedidos
+    fora <- setdiff(pedidos, cod)
+    if (length(fora)) {
+      aviso(c("C\u00f3digo(s) IBGE sem dados", sup, ": ", paste(fora, collapse = ", "), "."),
+            class = "solosR_municipio_ausente")
+    }
+  }
+  if (!is.null(recorte$nomes) && tem_nome) {
+    achados <- resolver_nomes(ch, recorte$nomes, recorte$rotulos, fonte = fonte)
+    mask <- mask | (!is.na(ch) & ch %in% achados)
+  }
+  d[mask, , drop = FALSE]
+}

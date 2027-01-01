@@ -88,7 +88,15 @@ listar_variaveis_solos <- function(tema = NULL, status = NULL,
 #' @param periodo Anos inicial e final: `c(inicio, fim)` ou `2015:2020`
 #'   (usa o menor e o maior ano).
 #' @param uf Sigla, nome ou código da UF (ex.: `"RJ"`, `"33"`).
-#' @param cod_municipio Código(s) IBGE de 7 dígitos.
+#' @param cod_municipio Código(s) IBGE de 7 dígitos (um ou vários).
+#' @param municipio Nome(s) do(s) município(s), um ou vários (ex.:
+#'   `c("Paraty", "Angra dos Reis")`). Acentos, maiúsculas/minúsculas e o
+#'   sufixo `" - UF"` são ignorados. Um nome parcial só é aceito se for
+#'   inequívoco (ex.: `"Cachoeiras"` -> Cachoeiras de Macacu); se for
+#'   ambíguo, o pacote avisa e pede o nome completo ou o código. Nomes não
+#'   encontrados geram um aviso (classe `"solosR_municipio_ausente"`).
+#'   Pode ser combinado com `cod_municipio`: vale a união (todos os
+#'   municípios pedidos). O recorte é aplicado depois da leitura da tabela.
 #' @param formato `"tibble"` (padrão), `"sf"` (tibble com geometria do
 #'   município, EPSG:4674) ou `"arrow"` (grava Parquet no cache e devolve o
 #'   `tibble` com o atributo `"arquivo"`).
@@ -100,11 +108,21 @@ listar_variaveis_solos <- function(tema = NULL, status = NULL,
 #'   quando o download automático está bloqueado.
 #' @param nao_tabular `"aviso"` (padrão) informa e ignora variáveis sem
 #'   tabela; `"erro"` interrompe.
-#' @param verbose Mostra mensagens.
+#' @param percentual Se `TRUE` (padrão), a tabela volta com `area_ha` (área
+#'   da classe no município), `area_total_ha` (área total do município, malha
+#'   do IBGE/geobr em EPSG:5880) e `pct_area_municipio` (100 * `area_ha` /
+#'   `area_total_ha`). Assim, `baixar_solos(...)` já entrega a tabela
+#'   pronta, sem precisar chamar [calcular_percentual_municipal()]. Com
+#'   `FALSE`, volta só `valor_ha`.
+#' @param verbose Mostra o andamento por etapa (preparo, download/cache,
+#'   leitura e padronização, filtro do recorte), com tamanho e tempo do
+#'   download. `FALSE` silencia tudo.
 #' @param cache_dir Diretório de cache.
 #' @return `tibble` com `fonte_id`, `tema`, `variavel`, `colecao`,
 #'   `cod_municipio`, `municipio`, `uf`, `nome_uf`, `bioma`, `ano`,
-#'   `valor_ha`, `classe_id`, `classe`, `classe_pt` e as colunas de classe.
+#'   `valor_ha`, `area_ha`, `classe_id`, `classe`, `classe_pt`, as colunas de
+#'   classe e, com `percentual = TRUE`, `area_total_ha` e
+#'   `pct_area_municipio` no fim.
 #' @seealso [calcular_percentual_municipal()], [atualizar_base_solos()].
 #' @export
 #' @examples
@@ -114,26 +132,43 @@ listar_variaveis_solos <- function(tema = NULL, status = NULL,
 #'                    arquivos = arq, verbose = FALSE)
 #' names(rj)
 #' \donttest{
-#' # Download oficial (78 MB, cacheado)
+#' # Download oficial (78 MB, cacheado), com verbose por etapa
 #' rj2020 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
+#' # Um ou vários municípios, por nome e/ou código
+#' litoral <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+#'                         municipio = c("Paraty", "ANGRA DOS REIS", "3303302"))
 #' }
 baixar_solos <- function(variavel = NULL, tema = NULL, fonte = NULL,
                          ano = NULL, periodo = NULL,
-                         uf = NULL, cod_municipio = NULL,
+                         uf = NULL, cod_municipio = NULL, municipio = NULL,
                          formato = c("tibble", "sf", "arrow"),
                          srid = 4674L, usar_cache = TRUE, sobrescrever = FALSE,
                          arquivos = NULL, nao_tabular = c("aviso", "erro"),
-                         verbose = TRUE, cache_dir = NULL) {
+                         percentual = TRUE, verbose = TRUE, cache_dir = NULL) {
   formato <- match.arg(formato)
   nao_tabular <- match.arg(nao_tabular)
   fonte_arg <- fonte %||% variavel
   if (is.null(fonte_arg) && is.null(tema)) {
     erro("solosR_arg", "Informe `variavel` (ou `tema`) para saber o que baixar. Veja listar_variaveis_solos().")
   }
+  respeitar_verbose(verbose)
   anos <- resolver_periodo(ano, periodo)
   ufs <- if (is.null(uf)) NULL else unique(normalizar_uf(uf))
-  cods <- if (is.null(cod_municipio)) NULL else
-    padronizar_cod_municipio(cod_municipio, uf_esperada = ufs, origem = "cod_municipio")
+  recorte <- resolver_recorte(cod_municipio, municipio, uf = ufs)
+  etapa(1, 5, NULL, "preparando o pedido: vari\u00e1vel(is), anos, UF e munic\u00edpios")
+  if (length(anos)) info("Ano(s): ", paste(range(anos), collapse = "-"),
+                         if (length(anos) > 2) paste0(" (", length(anos), " anos)") else "")
+  if (!is.null(ufs)) info("UF: ", paste(ufs, collapse = ", "))
+  if (!recorte_vazio(recorte)) {
+    n_ped <- length(unique(c(recorte$cods, recorte$nomes)))
+    mostra <- ""
+    if (!is.null(recorte$nomes)) {
+      r <- recorte$rotulos
+      mostra <- paste0(" (", paste(utils::head(r, 10), collapse = ", "),
+                       if (length(r) > 10) ", ..." else "", ")")
+    }
+    info("Munic\u00edpios pedidos: ", n_ped, mostra)
+  }
 
   cat <- resolver_variavel(tema = tema, fonte = fonte_arg)
   tab <- cat[cat$status == "estavel", , drop = FALSE]
@@ -153,21 +188,50 @@ baixar_solos <- function(variavel = NULL, tema = NULL, fonte = NULL,
 
   cache_dir <- diretorio_cache_solos(cache_dir)
   arquivos <- normalizar_arquivos(arquivos, nrow(tab))
+  info("Fonte(s) a processar: ", paste(tab$id, collapse = ", "))
+  info("Cache: ", cache_dir, if (isTRUE(usar_cache)) " (usar_cache = TRUE)" else "")
   barra <- barra_progresso(nrow(tab), "Lendo tabelas do MapBiomas")
   on.exit(barra$fim(), add = TRUE)
-  lista <- lapply(seq_len(nrow(tab)), function(i) {
-    f <- tab[i, ]
+  n_fontes <- nrow(tab)
+  rotulo_de <- function(i) if (n_fontes > 1) {
+    sprintf("%s, %d/%d", tab$id[i], i, n_fontes)
+  } else tab$id[i]
+  lista <- ler_fontes(tab, cache_dir, arquivos, usar_cache, sobrescrever,
+                      verbose = verbose, rotulo_de = rotulo_de, recorte = recorte,
+                      ufs = ufs)
+  lista <- lapply(seq_len(n_fontes), function(i) {
     barra$inc()
-    d <- ler_fonte(f, cache_dir, sobrescrever = sobrescrever, usar_cache = usar_cache,
-                   arquivo = arquivos[i], verbose = verbose)
-    d <- filtrar_estatisticos(d, anos = anos, ufs = ufs, cods = cods)
+    rot <- rotulo_de(i)
+    d <- lista[[i]]
+    n0 <- nrow(d)
+    d <- filtrar_estatisticos(d, anos = anos, ufs = ufs, recorte = recorte,
+                              fonte = tab$id[i])
+    if (isTRUE(verbose)) {
+      etapa(4, 5, rot, "aplicando o recorte: ", fmt_num(n0, 0), " -> ", fmt_num(nrow(d), 0),
+            " linhas, ", fmt_num(length(unique(d$cod_municipio)), 0), " munic\u00edpio(s), ",
+            "ano(s) ", if (nrow(d)) paste(range(d$ano), collapse = "-") else "nenhum")
+    }
     d
   })
   out <- do.call(rbind, lista)
   rownames(out) <- NULL
   out <- tibble::as_tibble(out)
+  if (isTRUE(percentual) && nrow(out)) {
+    out <- adicionar_percentual(out, cache_dir = cache_dir, usar_cache = usar_cache,
+                                verbose = verbose)
+  }
+  if (isTRUE(verbose)) {
+    if (!nrow(out)) {
+      aviso("Nenhuma linha sobrou com esse recorte. Confira `ano`, `uf` e os munic\u00edpios.",
+            class = "solosR_vazio")
+    } else {
+      info("Pronto: ", fmt_num(nrow(out), 0), " linhas, ",
+           fmt_num(length(unique(out$cod_municipio)), 0), " munic\u00edpio(s).")
+    }
+  }
 
   if (formato == "sf") {
+    if (isTRUE(verbose)) info("Juntando a geometria dos munic\u00edpios (geobr, EPSG:", srid, ") ...")
     out <- juntar_geometria(out, srid = srid, cache_dir = cache_dir, usar_cache = usar_cache)
   }
   if (formato == "arrow") {
@@ -184,31 +248,143 @@ baixar_solos <- function(variavel = NULL, tema = NULL, fonte = NULL,
 
 # Lê (ou reaproveita) uma fonte padronizada, e registra no cache.
 ler_fonte <- function(f, cache_dir, sobrescrever = FALSE, usar_cache = TRUE,
-                      arquivo = NULL, verbose = TRUE) {
-  padronizado <- file.path(caminho_planilha(cache_dir, f), "padronizado.rds")
+                      arquivo = NULL, verbose = TRUE, rotulo = f$id,
+                      recorte = NULL, ufs = NULL) {
+  padronizado <- caminho_padronizado(cache_dir, f, recorte, ufs)
   if (is.na(arquivo %||% NA_character_) && isTRUE(usar_cache) && file.exists(padronizado) && !isTRUE(sobrescrever)) {
-    if (isTRUE(verbose)) info("Usando tabela padronizada em cache: ", f$id)
+    etapa(2, 5, rotulo, "tabela padronizada j\u00e1 est\u00e1 no cache (", basename(padronizado),
+          "; use sobrescrever = TRUE para baixar de novo)")
     return(readRDS(padronizado))
   }
+  l <- ler_fonte_dados(f, cache_dir, sobrescrever = sobrescrever,
+                       usar_cache = usar_cache, arquivo = arquivo,
+                       verbose = verbose, rotulo = rotulo, recorte = recorte,
+                       ufs = ufs)
+  registrar_fonte(f, cache_dir, l, arquivo)
+  l$d
+}
+
+# Parte "cara" do ler_fonte (download + leitura + padronização), sem gravar
+# nada: pode rodar em paralelo (workers) e a gravação fica no processo
+# principal.
+ler_fonte_dados <- function(f, cache_dir, sobrescrever = FALSE, usar_cache = TRUE,
+                            arquivo = NULL, verbose = TRUE, rotulo = f$id,
+                            recorte = NULL, ufs = NULL) {
+  etapa(2, 5, rotulo, "obtendo o arquivo oficial do MapBiomas (download ou cache)")
   p <- obter_planilha(f, cache_dir, sobrescrever = sobrescrever,
                       usar_cache = usar_cache, arquivo = arquivo, verbose = verbose)
-  if (isTRUE(verbose)) info("Lendo ", f$id, " (aba ", escolher_aba(readxl::excel_sheets(p$planilha)), ") ...")
+  aba <- escolher_aba(readxl::excel_sheets(p$planilha))
+  etapa(3, 5, rotulo, "lendo a aba \u201c", aba, "\u201d e padronizando c\u00f3digo, ano e classes")
+  t0 <- Sys.time()
   lida <- ler_planilha(p$planilha)
-  d <- padronizar_tabela(lida$df, f)
+  d <- padronizar_tabela(lida$df, f, recorte = recorte, ufs = ufs)
+  etapa(3, 5, rotulo, "padronizado em ", fmt_num(as.numeric(Sys.time() - t0, units = "secs"), 1),
+        " s: ", fmt_num(nrow(d), 0), " linhas, ",
+        fmt_num(length(unique(d$cod_municipio)), 0), " munic\u00edpio(s), anos ",
+        paste(range(d$ano, na.rm = TRUE), collapse = "-"))
+  list(planilha = p$planilha, d = d)
+}
+
+# Grava o RDS padronizado e registra no catálogo/log do cache.
+registrar_fonte <- function(f, cache_dir, l, arquivo = NULL,
+                            recorte = NULL, ufs = NULL) {
+  padronizado <- caminho_padronizado(cache_dir, f, recorte, ufs)
+  d <- l$d
   if (is.na(arquivo %||% NA_character_)) {
     dir.create(dirname(padronizado), recursive = TRUE, showWarnings = FALSE)
     saveRDS(d, padronizado)
-    gravar_catalogo(cache_dir, f$id, p$planilha, f$url, n_linhas = nrow(d),
-                    n_municipios = length(unique(d$cod_municipio)),
-                    ano_inicio = min(d$ano, na.rm = TRUE),
-                    ano_fim = max(d$ano, na.rm = TRUE), origem = "download")
-    registrar_atualizacao(cache_dir, f$id, f$url, p$planilha, n_linhas = nrow(d),
+    if (basename(padronizado) == "padronizado.rds") {
+      gravar_catalogo(cache_dir, f$id, l$planilha, f$url, n_linhas = nrow(d),
+                      n_municipios = length(unique(d$cod_municipio)),
+                      ano_inicio = min(d$ano, na.rm = TRUE),
+                      ano_fim = max(d$ano, na.rm = TRUE), origem = "download")
+    }
+    registrar_atualizacao(cache_dir, f$id, f$url, l$planilha, n_linhas = nrow(d),
                           origem = "download")
   } else {
     registrar_atualizacao(cache_dir, f$id, f$url, arquivo, n_linhas = nrow(d),
                           origem = "manual")
   }
-  d
+  invisible(NULL)
+}
+
+# Fontes que ainda precisam ser lidas (sem RDS padronizado no cache).
+fontes_pendentes <- function(tab, cache_dir, arquivos, usar_cache, sobrescrever,
+                             recorte = NULL, ufs = NULL) {
+  pads <- vapply(seq_len(nrow(tab)), function(i) {
+    caminho_padronizado(cache_dir, tab[i, ], recorte, ufs)
+  }, character(1))
+  is.na(arquivos) & !(isTRUE(usar_cache) & !isTRUE(sobrescrever) & file.exists(pads))
+}
+
+# RDS padronizado por recorte: o completo fica em padronizado.rds; recortes
+# (UF/municípios) em recortes/<hash>.rds, para nunca servir dado de uma UF
+# para outra.
+chave_recorte <- function(recorte = NULL, ufs = NULL) {
+  if (recorte_vazio(recorte) && is.null(ufs)) return("todos")
+  itens <- c(if (!is.null(ufs)) paste0("uf:", sort(ufs)),
+             if (!is.null(recorte$cods)) paste0("cod:", sort(as.character(recorte$cods))),
+             if (!is.null(recorte$nomes)) paste0("nome:", sort(recorte$nomes)))
+  paste0("recorte_", substr(rlang::hash(paste(itens, collapse = "|")), 1, 12))
+}
+
+caminho_padronizado <- function(cache_dir, f, recorte = NULL, ufs = NULL) {
+  k <- chave_recorte(recorte, ufs)
+  if (identical(k, "todos")) {
+    file.path(caminho_planilha(cache_dir, f), "padronizado.rds")
+  } else {
+    file.path(caminho_planilha(cache_dir, f), "recortes", paste0(k, ".rds"))
+  }
+}
+
+# Lê (e grava) várias fontes; com 2+ fontes, lê em paralelo (fork no
+# Linux/macOS). `options(solosR.cores = N)` controla o número de processos.
+ler_fontes <- function(tab, cache_dir, arquivos, usar_cache, sobrescrever,
+                       verbose, rotulo_de, recorte = NULL, ufs = NULL) {
+  n <- nrow(tab)
+  pend <- which(fontes_pendentes(tab, cache_dir, arquivos, usar_cache, sobrescrever,
+                                 recorte, ufs))
+  cores <- max(1L, min(as.integer(getOption("solosR.cores", 2L)), length(pend)))
+  paralelo <- cores > 1L && length(pend) > 1L && .Platform$OS.type != "windows"
+  if (length(pend) > 1L) {
+    baixar_varios(tab[pend, , drop = FALSE], cache_dir, sobrescrever = sobrescrever,
+                  usar_cache = usar_cache, verbose = verbose)
+  }
+  if (isTRUE(verbose) && paralelo) {
+    info("Lendo ", length(pend), " tabela(s) em paralelo (", cores, " processos; ",
+         "options(solosR.cores = 1) desativa)")
+  }
+  out <- vector("list", n)
+  if (length(pend)) {
+    res <- if (paralelo) {
+      parallel::mclapply(pend, function(i) {
+        tryCatch(ler_fonte_dados(tab[i, ], cache_dir, sobrescrever, usar_cache,
+                                 arquivos[i], verbose = FALSE, rotulo = rotulo_de(i),
+                                 recorte = recorte, ufs = ufs),
+                 error = function(e) e)
+      }, mc.cores = cores, mc.preschedule = FALSE)
+    } else {
+      lapply(pend, function(i) {
+        tryCatch(ler_fonte_dados(tab[i, ], cache_dir, sobrescrever, usar_cache,
+                                 arquivos[i], verbose = verbose, rotulo = rotulo_de(i),
+                                 recorte = recorte, ufs = ufs),
+                 error = function(e) e)
+      })
+    }
+    for (k in seq_along(pend)) {
+      i <- pend[k]
+      if (inherits(res[[k]], "error")) out[[i]] <- res[[k]] else {
+        registrar_fonte(tab[i, ], cache_dir, res[[k]], arquivos[i], recorte, ufs)
+        out[[i]] <- res[[k]]$d
+      }
+    }
+  }
+  lapply(seq_len(n), function(i) {
+    if (!is.null(out[[i]])) return(out[[i]])
+    ler_fonte(tab[i, ], cache_dir, sobrescrever = sobrescrever, usar_cache = usar_cache,
+              arquivo = arquivos[i], verbose = verbose, rotulo = rotulo_de(i),
+              recorte = recorte, ufs = ufs)
+  })
 }
 
 resolver_periodo <- function(ano, periodo) {
@@ -236,7 +412,8 @@ normalizar_arquivos <- function(arquivos, n) {
   arquivos
 }
 
-filtrar_estatisticos <- function(d, anos = NULL, ufs = NULL, cods = NULL) {
+filtrar_estatisticos <- function(d, anos = NULL, ufs = NULL, cods = NULL,
+                                 recorte = NULL, fonte = NULL) {
   if (!is.null(anos)) {
     fora <- setdiff(anos, d$ano)
     if (length(fora) && length(fora) < length(anos)) {
@@ -248,6 +425,7 @@ filtrar_estatisticos <- function(d, anos = NULL, ufs = NULL, cods = NULL) {
   }
   if (!is.null(ufs)) d <- d[d$uf %in% ufs, , drop = FALSE]
   if (!is.null(cods)) d <- d[d$cod_municipio %in% cods[!is.na(cods)], , drop = FALSE]
+  if (!is.null(recorte)) d <- recortar_municipios(d, recorte, fonte = fonte)
   d
 }
 
@@ -261,6 +439,44 @@ catalogo_vazio <- function() {
                  municipio = character(0), uf = character(0), nome_uf = character(0),
                  bioma = character(0), ano = integer(0), valor_ha = numeric(0),
                  classe_id = character(0), classe = character(0), classe_pt = character(0))
+}
+
+# Junta `area_total_ha` (malha geobr em EPSG:5880) e `pct_area_municipio`
+# a cada linha, por município. Divisão por zero/NA vira NA, não erro.
+adicionar_percentual <- function(out, cache_dir = NULL, usar_cache = TRUE,
+                                 verbose = TRUE) {
+  etapa(5, 5, NULL, "somando a área total do município (IBGE/geobr, EPSG:5880) ",
+        "para calcular pct_area_municipio")
+  cods <- unique(as.character(out$cod_municipio))
+  area <- area_dos_codigos(cods, dados = out, cache_dir = cache_dir,
+                           usar_cache = usar_cache)
+  tot <- stats::setNames(as.numeric(area$area_geobr_ha), area$cod_municipio)
+  out$area_total_ha <- unname(tot[as.character(out$cod_municipio)])
+  out$area_total_ha[!is.na(out$area_total_ha) & out$area_total_ha <= 0] <- NA_real_
+  out$pct_area_municipio <- 100 * as.numeric(out$valor_ha) / out$area_total_ha
+  sem <- unique(out$municipio[is.na(out$area_total_ha)])
+  if (length(sem)) {
+    aviso(c("{length(sem)} município(s) sem área na malha do geobr: ",
+            "{paste(utils::head(sem, 5), collapse = ', ')}. ",
+            "`area_total_ha` e `pct_area_municipio` ficam `NA`."),
+          class = "solosR_sem_malha")
+  }
+  acima <- !is.na(out$pct_area_municipio) & out$pct_area_municipio > 100
+  if (any(acima)) {
+    aviso(c("Há linhas com pct_area_municipio > 100% ({sum(acima)}). Isso pode ",
+            "indicar uma tabela que não soma categorias exclusivas ",
+            "(ex.: classes em níveis diferentes). Veja `classe` e a auditoria ",
+            "de calcular_percentual_municipal()."),
+          class = "solosR_pct_acima")
+  }
+  out <- out[, c(setdiff(names(out), c("area_total_ha", "pct_area_municipio")),
+                 "area_total_ha", "pct_area_municipio"), drop = FALSE]
+  # area_ha: mesma coisa que valor_ha, com o nome usado na documentação
+  pos <- match("valor_ha", names(out))
+  out$area_ha <- out$valor_ha
+  out <- out[, append(setdiff(names(out), "area_ha"), "area_ha", after = pos),
+             drop = FALSE]
+  tibble::as_tibble(out)
 }
 
 juntar_geometria <- function(out, srid = 4674L, cache_dir = NULL, usar_cache = TRUE) {
@@ -299,7 +515,8 @@ juntar_geometria <- function(out, srid = 4674L, cache_dir = NULL, usar_cache = T
 #' @param periodo Anos inicial e final (opcional).
 #' @param forcar Baixa de novo o que já existe.
 #' @param cache_dir Diretório de cache.
-#' @param verbose Mostra mensagens.
+#' @param verbose Mostra o andamento por etapa (download em paralelo,
+#'   leitura e padronização). `FALSE` silencia tudo.
 #' @return Invisivelmente, `tibble` com as atualizações feitas nesta chamada
 #'   (`data_atualizacao`, `fonte_id`, `url`, `arquivo`, `n_linhas`, `origem`).
 #' @export
@@ -321,12 +538,14 @@ atualizar_base_solos <- function(variavel = NULL, tema = NULL, ano = NULL,
   antes <- nrow(ler_atualizacoes(cache_dir))
   anos <- resolver_periodo(ano, periodo)
   barra <- barra_progresso(nrow(cat))
-  for (i in seq_len(nrow(cat))) {
-    ler_fonte(cat[i, ], cache_dir, sobrescrever = forcar, usar_cache = !forcar,
-              verbose = verbose)
-    barra$inc()
-  }
-  barra$fim()
+  on.exit(barra$fim(), add = TRUE)
+  rotulo_de <- function(i) if (nrow(cat) > 1) {
+    sprintf("%s, %d/%d", cat$id[i], i, nrow(cat))
+  } else cat$id[i]
+  # Download e leitura em paralelo (veja ler_fontes()).
+  ler_fontes(cat, cache_dir, arquivos = rep(NA_character_, nrow(cat)),
+             usar_cache = !forcar, sobrescrever = forcar,
+             verbose = verbose, rotulo_de = rotulo_de)
   log <- ler_atualizacoes(cache_dir)
   tibble::as_tibble(log[seq_len(nrow(log)) > antes, , drop = FALSE])
 }

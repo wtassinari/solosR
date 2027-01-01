@@ -1,6 +1,6 @@
 Package: solosR
 Title: Municipal Land Cover and Environmental Data from MapBiomas for Brazil
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: c(
     person("Wagner", "Tassinari",
            email = "wagner.tassinari@ufrrj.br",
@@ -35,6 +35,7 @@ Imports:
     tools,
     utils,
     stats,
+    withr,
     geobr,
     sf
 Suggests:
@@ -43,7 +44,6 @@ Suggests:
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),
-    withr
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/Needs/website: r-lib/pkgdown

@@ -6,7 +6,7 @@ dados_rj <- function() {
 
 test_that("area_municipal_solos usa a função injetada e converte km2 em ha", {
   a <- com_malha_mock(area_municipal_solos("RJ", ano = 2020))
-  expect_equal(a$area_total_ha, 120000)
+  expect_equal(a$area_total_ha, area_mock(a$cod_municipio))
   expect_equal(a$area_km2 * 100, a$area_total_ha)
   expect_error(area_municipal_solos("ZZ"), class = "solosR_uf_invalida")
 })
@@ -18,7 +18,7 @@ test_that("pct_area_municipio = 100 * area_ha / area_total_ha", {
   nat <- p[p$class_level_0 == "Natural", ]
   ant <- p[p$class_level_0 == "Antropic", ]
   expect_equal(nat$area_ha, 29900.25 + 510)
-  expect_equal(nat$pct_area_municipio, 100 * (29900.25 + 510) / 120000)
+  expect_equal(nat$pct_area_municipio, 100 * (29900.25 + 510) / area_mock("3304557"))
   expect_equal(ant$area_ha, 10050 + 40100 + 12.5)
   # soma dos percentuais <= 100
   expect_lte(sum(p$pct_area_municipio), 100 + 1e-9)
@@ -42,7 +42,7 @@ test_that("nível 4 mantém a soma das classes igual à área mapeada", {
   p4 <- com_malha_mock(calcular_percentual_municipal(d, ano = 2020, nivel = 4))
   expect_equal(sum(p4$area_ha), sum(d$valor_ha[d$ano == 2020]))
   # todas as linhas têm o mesmo denominador
-  expect_equal(unique(p4$area_total_ha), 120000)
+  expect_equal(unique(p4$area_total_ha), area_mock("3304557"))
 })
 
 test_that("auditoria sinaliza divergência entre soma das classes e malha", {
@@ -123,9 +123,8 @@ test_that("dados reais do RJ (fixture 2015-2020) somam 6 anos", {
                     arquivos = arq, verbose = FALSE)
   expect_equal(sort(unique(d$ano)), 2015:2020)
   expect_true(all(d$uf == "RJ"))
-  # malha mock tem só 3 municípios: os demais geram aviso solosR_sem_malha
-  expect_warning(p <- com_malha_mock(calcular_percentual_municipal(d, ano = 2020, nivel = 1)),
-                 class = "solosR_sem_malha")
+  p <- com_malha_mock(calcular_percentual_municipal(d, ano = 2020, nivel = 1,
+                                                    verbose = FALSE))
   fl <- p[p$class_level_1 == "Forest", ]
   expect_equal(sum(fl$area_ha), 1358601.62, tolerance = 1e-4)
 })

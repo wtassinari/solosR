@@ -22,20 +22,20 @@ fonte <- function(id) {
   f[f$id == id, , drop = FALSE]
 }
 
-# Malha "mock" (sem geobr): áreas fixas por município.
-# Rio de Janeiro (3304557): 120.000 ha; Riachuelo/RN: 31.000 ha;
-# Natal/RN: 17.000 ha.
+# Malha "mock" (sem geobr): áreas reais do geobr (EPSG:5880) para os 92
+# municípios do RJ (fixtures/malha_mock_rj_rn.csv) e dois do RN. Assim os
+# percentuais dos testes ficam realistas (ex.: Paraty ~90% de floresta).
 malha_mock <- function(uf, ano_malha = NULL, geometria = FALSE) {
-  tab <- data.frame(
-    cod_municipio = c("3304557", "2410900", "2408102"),
-    municipio = c("Rio de Janeiro", "Riachuelo", "Natal"),
-    uf = c("RJ", "RN", "RN"),
-    ano_malha = 2020L,
-    area_km2 = c(1200, 310, 170),
-    area_total_ha = c(120000, 31000, 17000),
-    stringsAsFactors = FALSE
-  )
+  tab <- utils::read.csv(testthat::test_path("fixtures", "malha_mock_rj_rn.csv"),
+                         colClasses = c(cod_municipio = "character"),
+                         stringsAsFactors = FALSE)
   tab[tab$uf == uf, , drop = FALSE]
+}
+
+# Área (ha, EPSG:5880) do município na malha mock (ex.: Rio de Janeiro).
+area_mock <- function(cod) {
+  tab <- malha_mock(solosR:::uf_por_codigo(cod)[1])
+  tab$area_total_ha[match(cod, tab$cod_municipio)]
 }
 
 # Ativa a malha mock durante a execução de `codigo`.

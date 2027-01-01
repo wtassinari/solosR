@@ -48,7 +48,8 @@ atualizar_base_solos(
 
 - verbose:
 
-  Mostra mensagens.
+  Mostra o andamento por etapa (download em paralelo, leitura e
+  padronização). `FALSE` silencia tudo.
 
 ## Value
 
@@ -61,8 +62,10 @@ Invisivelmente, `tibble` com as atualizações feitas nesta chamada
 ``` r
 # \donttest{
 atualizar_base_solos(variavel = c("desmatamento", "vegetacao_secundaria"))
-#> ℹ Usando tabela padronizada em cache: desmatamento
-#> ℹ Usando tabela padronizada em cache: vegetacao_secundaria
+#> ℹ Etapa 2/5 [desmatamento, 1/2]: tabela padronizada já está no cache
+#>   (padronizado.rds; use sobrescrever = TRUE para baixar de novo)
+#> ℹ Etapa 2/5 [vegetacao_secundaria, 2/2]: tabela padronizada já está no cache
+#>   (padronizado.rds; use sobrescrever = TRUE para baixar de novo)
 #> # A tibble: 0 × 6
 #> # ℹ 6 variables: data_atualizacao <dttm>, fonte_id <chr>, url <chr>,
 #> #   arquivo <chr>, n_linhas <int>, origem <chr>

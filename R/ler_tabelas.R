@@ -117,12 +117,20 @@ ajustar_layout <- function(df, layout) {
 #' @param f Linha do catálogo (fonte_id, tema, variavel, colecao, layout).
 #' @return tibble no esquema canônico.
 #' @noRd
-padronizar_tabela <- function(df, f) {
+padronizar_tabela <- function(df, f, recorte = NULL, ufs = NULL) {
   if (nrow(df) == 0) {
     erro("solosR_formato", paste0("A aba lida de `", f$id, "` est\u00e1 vazia."))
   }
   df <- renomear_comum(df)
   df <- ajustar_layout(df, f$layout)
+  # recorta antes de expandir (largo -> longo): em estados, a tabela passa
+  # de ~5.570 para ~100 munic\u00edpios, e a padroniza\u00e7\u00e3o fica quase
+  # instant\u00e2nea.
+  df <- prefiltrar_bruto(df, recorte, ufs, f$id)
+  if (nrow(df) == 0) {
+    erro("solosR_municipio", paste0("Nenhum munic\u00edpio do recorte em `", f$id,
+                                    "`. Veja listar_variaveis_solos() e a `anos` da fonte."))
+  }
 
   nms <- names(df)
   ky <- which(colunas_ano(nms))
@@ -135,14 +143,17 @@ padronizar_tabela <- function(df, f) {
   anos <- padronizar_ano(nms[ky])
 
   n <- nrow(base)
-  longos <- lapply(seq_along(ky), function(k) {
-    data.frame(.i = seq_len(n), ano = anos[k], valor_ha = num(df[[ky[k]]]),
-               stringsAsFactors = FALSE)
-  })
-  longo <- do.call(rbind, longos)
-  out <- base[longo$.i, , drop = FALSE]
-  out$ano <- longo$ano
-  out$valor_ha <- longo$valor_ha
+  ny <- length(ky)
+  # largo -> longo vetorizado: cada coluna de `base` repetida `ny` vezes e
+  # as colunas de ano empilhadas. Muito mais r\u00e1pido que indexar o
+  # data.frame linha a linha (tabelas de fogo chegam a ~2,5 milh\u00f5es de
+  # linhas depois da expans\u00e3o).
+  idx <- rep.int(seq_len(n), ny)
+  out <- as.data.frame(lapply(base, function(x) x[idx]), stringsAsFactors = FALSE,
+                       check.names = FALSE)
+  names(out) <- names(base)
+  out$ano <- rep(anos, each = n)
+  out$valor_ha <- as.numeric(unlist(lapply(df[ky], num), use.names = FALSE))
   rownames(out) <- NULL
   out <- out[!is.na(out$ano) & !is.na(out$valor_ha), , drop = FALSE]
 
@@ -190,6 +201,29 @@ padronizar_tabela <- function(df, f) {
   out <- out[, c(intersect(primeiro, names(out)),
                  setdiff(names(out), primeiro)), drop = FALSE]
   tibble::as_tibble(out)
+}
+
+# Filtra a tabela larga (antes da expans\u00e3o) por UF, c\u00f3digos e nomes.
+# Nomes s\u00f3 por correspond\u00eancia exata aqui; o aviso de nome n\u00e3o
+# encontrado/prefixo fica em recortar_municipios(), depois da leitura.
+prefiltrar_bruto <- function(df, recorte = NULL, ufs = NULL, fonte = NULL) {
+  if ((recorte_vazio(recorte) && is.null(ufs)) || !"cod_municipio" %in% names(df)) {
+    return(df)
+  }
+  cod <- suppressWarnings(so_digitos(df$cod_municipio))
+  keep <- rep(FALSE, nrow(df))
+  if (!is.null(ufs)) {
+    pre <- unique(sprintf("%02d", UF_TABELA$cod_uf_ibge[UF_TABELA$uf %in% ufs]))
+    keep <- keep | substr(cod, 1, 2) %in% pre
+  }
+  if (!is.null(recorte$cods)) {
+    keep <- keep | cod %in% as.character(recorte$cods[!is.na(recorte$cods)])
+  }
+  if (!is.null(recorte$nomes) && "municipio" %in% names(df)) {
+    ch <- chave_municipio(sub("\\s+-\\s+[A-Z]{2}$", "", as.character(df$municipio)))
+    keep <- keep | (!is.na(ch) & ch %in% recorte$nomes)
+  }
+  df[keep, , drop = FALSE]
 }
 
 # Nome em portugu\u00eas da classe a partir do c\u00f3digo da legenda (Cole\u00e7\u00e3o 11).

@@ -12,12 +12,14 @@ baixar_solos(
   periodo = NULL,
   uf = NULL,
   cod_municipio = NULL,
+  municipio = NULL,
   formato = c("tibble", "sf", "arrow"),
   srid = 4674L,
   usar_cache = TRUE,
   sobrescrever = FALSE,
   arquivos = NULL,
   nao_tabular = c("aviso", "erro"),
+  percentual = TRUE,
   verbose = TRUE,
   cache_dir = NULL
 )
@@ -39,7 +41,16 @@ aliases que se confundem com nomes de argumento.}
 
 \item{uf}{Sigla, nome ou código da UF (ex.: \code{"RJ"}, \code{"33"}).}
 
-\item{cod_municipio}{Código(s) IBGE de 7 dígitos.}
+\item{cod_municipio}{Código(s) IBGE de 7 dígitos (um ou vários).}
+
+\item{municipio}{Nome(s) do(s) município(s), um ou vários (ex.:
+\code{c("Paraty", "Angra dos Reis")}). Acentos, maiúsculas/minúsculas e o
+sufixo \code{" - UF"} são ignorados. Um nome parcial só é aceito se for
+inequívoco (ex.: \code{"Cachoeiras"} -> Cachoeiras de Macacu); se for
+ambíguo, o pacote avisa e pede o nome completo ou o código. Nomes não
+encontrados geram um aviso (classe \code{"solosR_municipio_ausente"}).
+Pode ser combinado com \code{cod_municipio}: vale a união (todos os
+municípios pedidos). O recorte é aplicado depois da leitura da tabela.}
 
 \item{formato}{\code{"tibble"} (padrão), \code{"sf"} (tibble com geometria do
 município, EPSG:4674) ou \code{"arrow"} (grava Parquet no cache e devolve o
@@ -58,14 +69,25 @@ quando o download automático está bloqueado.}
 \item{nao_tabular}{\code{"aviso"} (padrão) informa e ignora variáveis sem
 tabela; \code{"erro"} interrompe.}
 
-\item{verbose}{Mostra mensagens.}
+\item{percentual}{Se \code{TRUE} (padrão), a tabela volta com \code{area_ha} (área
+da classe no município), \code{area_total_ha} (área total do município, malha
+do IBGE/geobr em EPSG:5880) e \code{pct_area_municipio} (100 * \code{area_ha} /
+\code{area_total_ha}). Assim, \code{baixar_solos(...)} já entrega a tabela
+pronta, sem precisar chamar \code{\link[=calcular_percentual_municipal]{calcular_percentual_municipal()}}. Com
+\code{FALSE}, volta só \code{valor_ha}.}
+
+\item{verbose}{Mostra o andamento por etapa (preparo, download/cache,
+leitura e padronização, filtro do recorte), com tamanho e tempo do
+download. \code{FALSE} silencia tudo.}
 
 \item{cache_dir}{Diretório de cache.}
 }
 \value{
 \code{tibble} com \code{fonte_id}, \code{tema}, \code{variavel}, \code{colecao},
 \code{cod_municipio}, \code{municipio}, \code{uf}, \code{nome_uf}, \code{bioma}, \code{ano},
-\code{valor_ha}, \code{classe_id}, \code{classe}, \code{classe_pt} e as colunas de classe.
+\code{valor_ha}, \code{area_ha}, \code{classe_id}, \code{classe}, \code{classe_pt}, as colunas de
+classe e, com \code{percentual = TRUE}, \code{area_total_ha} e
+\code{pct_area_municipio} no fim.
 }
 \description{
 Baixa (se ainda não estiver no cache) as tabelas oficiais de estatísticas
@@ -83,8 +105,11 @@ rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
                    arquivos = arq, verbose = FALSE)
 names(rj)
 \donttest{
-# Download oficial (78 MB, cacheado)
+# Download oficial (78 MB, cacheado), com verbose por etapa
 rj2020 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
+# Um ou vários municípios, por nome e/ou código
+litoral <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                        municipio = c("Paraty", "ANGRA DOS REIS", "3303302"))
 }
 }
 \seealso{

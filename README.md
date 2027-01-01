@@ -9,7 +9,7 @@
 <img src="man/figures/logo.png" align="right" width="180" alt="sticker do pacote solosR" />
 
 <!-- badges: start -->
-[![R-CMD-check](https://img.shields.io/badge/R--CMD--check-pending-lightgrey.svg)](https://github.com/wtassinari/solosR/actions)
+[![R-CMD-check](https://github.com/wtassinari/solosR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/wtassinari/solosR/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://img.shields.io/badge/docs-pkgdown-blue.svg)](https://wtassinari.github.io/solosR/)
 [![Version](https://img.shields.io/github/v/release/wtassinari/solosR?include_prereleases&label=Version&color=blue)](https://github.com/wtassinari/solosR/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -49,10 +49,20 @@ as pessoas vivem**:
 | Deslizamentos e alagamentos em cidades com encosta e rio? | áreas urbanas suscetíveis (BETA) | risco climático |
 | Urbanização e densidade populacional | % `Urban Area` | cobertura e uso |
 
-Toda tabela do solosR traz **área em hectares** (`valor_ha`) e, depois de
-`calcular_percentual_municipal()`, o **percentual do município**
-(`pct_area_municipio`). Com esses percentuais você não depende do tamanho do
-município e pode comparar municípios grandes e pequenos.
+Toda tabela do solosR traz a **área em hectares** (`area_ha`, igual a
+`valor_ha`), a **área total do município** (`area_total_ha`, malha do IBGE
+em EPSG:5880) e o **percentual do município** (`pct_area_municipio`).
+`baixar_solos()` já devolve as três colunas, sem precisar chamar outra
+função. Com esses percentuais você não depende do tamanho do município e
+pode comparar municípios grandes e pequenos.
+
+```r
+# 3 municípios do RJ, por nome e por código, em 2020
+d <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                  municipio = c("Paraty", "Angra dos Reis", "3304557"))
+subset(d, classe_pt %in% c("Formação Florestal", "Área Urbanizada"),
+       select = c(municipio, classe_pt, area_ha, area_total_ha, pct_area_municipio))
+```
 
 ---
 
@@ -61,11 +71,148 @@ município e pode comparar municípios grandes e pequenos.
 ```r
 # install.packages("remotes")
 remotes::install_github("wtassinari/solosR")
+
+# uma versão específica (tag ou commit)
+remotes::install_github("wtassinari/solosR@v0.1.0")
 ```
+
+O `remotes` (ou `pak::pkg_install("wtassinari/solosR")`) baixa o código do
+GitHub e compila/instala o pacote com as dependências. No Windows e no
+macOS o `geobr`, o `sf` e o `readxl` vêm como binários prontos; no Linux,
+instale antes as bibliotecas de GDAL, GEOS e PROJ:
+
+```bash
+# Debian/Ubuntu
+sudo apt-get install libgdal-dev libgeos-dev libproj-dev libudunits2-dev
+```
+
+Se aparecer erro de certificado ou de proxy, veja a seção
+[Se o download automático estiver bloqueado](#variáveis-que-não-têm-tabela-municipal).
 
 O pacote depende de `geobr` (malha municipal do IBGE), `sf`, `httr2`,
 `readxl`, `cli`, `rlang` e `tibble`. `arrow` é opcional (para salvar em
 Parquet).
+
+---
+
+## De onde vêm os dados (procedência)
+
+Toda variável do solosR tem uma origem rastreável. O caminho é sempre o
+mesmo:
+
+```
+Satélite (imagens)  ->  MapBiomas (classificação)  ->  tabela oficial (área em ha)
+                                                            |
+                    IBGE (malha municipal)  ->  geobr  ->  área do município (EPSG:5880)
+                                                            |
+                                        solosR:  pct_area_municipio = 100 x area_ha / area_total_ha
+```
+
+**1. As imagens de satélite.** O MapBiomas usa o arquivo histórico do
+**Landsat** (satélites Landsat 5, 7, 8 e 9, da NASA/USGS, pixel de 30 × 30 m,
+mais de 40 anos de imagens) e, para a coleção de 10 m, o **Sentinel-2** (ESA).
+Cada pixel de um município tem uma "história" anual de uso da terra.
+
+**2. A classificação (MapBiomas).** O MapBiomas é uma iniciativa de uma rede
+de universidades, ONGs e empresas de tecnologia, com coordenação do
+MapBiomas Brasil (<https://brasil.mapbiomas.org/>). Com o **Google Earth
+Engine** e algoritmos de aprendizado de máquina, mais revisão de
+especialistas em cada bioma, a rede atribui a cada pixel uma classe de uso e
+cobertura, todo ano desde 1985. A versão atual é a **Coleção 11**. Para
+saber como as classes foram definidas (por exemplo, quando um pasto vira
+"mosaico de usos"), leia o *Código do MapBiomas* no site.
+
+**3. As tabelas de estatísticas.** Para cada bioma, estado e município, o
+MapBiomas publica uma planilha oficial com a **área em hectares** de cada
+classe, em cada ano, em <https://brasil.mapbiomas.org/downloads/estatisticas/>.
+São essas planilhas que o `baixar_solos()` baixa e padroniza. O solosR **não
+recalcula** nada a partir das imagens: o número que você recebe é o mesmo que
+aparece na planilha oficial.
+
+**4. A área do município.** O denominador do percentual vem da **malha
+municipal oficial do IBGE**, obtida pelo pacote
+[geobr](https://github.com/ipeaGDS/geobr) do IPEA, reprojetada para o
+**EPSG:5880**. O EPSG:5880 é a projeção Albers *equal-area* para o Brasil:
+uma projeção que preserva área (a distância e a forma ficam levemente
+distorcidas, mas a área não), que é o que interessa para calcular
+percentual. Na prática:
+
+```r
+mun <- geobr::read_municipality(code_muni = "RJ", year = 2020) |>
+  sf::st_transform(5880) |>
+  dplyr::mutate(area_km2 = as.numeric(sf::st_area(.)) / 1e6)
+# area_total_ha = area_km2 * 100
+```
+
+**5. O que o solosR acrescenta.** Padroniza nomes e códigos (código IBGE de
+7 dígitos, UF, ano, classes), junta a área da classe com a área do município
+e faz uma **auditoria**: se a soma das classes não bate com a malha do IBGE,
+o município recebe `auditoria = "divergente"`. Isso acontece principalmente
+na beira do mar (a máscara do MapBiomas e a linha de costa do IBGE não são
+idênticas) e em áreas onde houve fusão ou criação de municípios.
+
+**Relação com o `datazoom.amazonia`.** O
+[datazoom.amazonia](https://github.com/datazoompuc/datazoom.amazonia) é o
+pacote do projeto [Data Zoom](https://datazoom.com.br/amazonia/en/) (PUC-Rio,
+FGV e parceiros), que baixa e organiza dados da Amazônia Legal (desmatamento,
+uso da terra, emissões, agropecuária, mineração...) de fontes como INPE,
+MapBiomas e IBGE. Para o uso da terra, ele tem `load_mapbiomas()`, que
+devolve as estatísticas do MapBiomas já em formato long (`municipality`,
+`state`, `year`, `class_level_1` a `class_level_4`, `value`):
+
+```r
+# opcional: precisa de internet e de acesso ao Google Drive do MapBiomas
+if (requireNamespace("datazoom.amazonia", quietly = TRUE)) {
+  cobertura_dz <- datazoom.amazonia::load_mapbiomas(
+    dataset = "mapbiomas_cover", raw_data = FALSE,
+    geo_level = "municipality", language = "eng"
+  )
+}
+```
+
+O solosR segue a mesma filosofia (tabela long, `cod_municipio`, `ano`,
+classes hierárquicas, cache local, leitura das planilhas oficiais) e acrescenta
+o cálculo do percentual sobre a área do município (EPSG:5880) e o catálogo
+dos 8 eixos do MapBiomas com o status de cada variável. Se o download pelo
+site do MapBiomas estiver bloqueado, o `datazoom.amazonia` é uma boa
+alternativa para obter a mesma base e passar para
+`calcular_percentual_municipal()`. Créditos completos na seção
+[Créditos](#créditos-e-agradecimentos).
+
+---
+
+## Créditos e agradecimentos
+
+O solosR não existiria sem o trabalho de outras pessoas e projetos. Se você
+usar o pacote, cite também estas fontes:
+
+| Projeto | Papel no solosR | Onde saber mais |
+|:---|:---|:---|
+| **MapBiomas** | Fonte de todas as variáveis de uso e cobertura, fogo, água, mineração etc. | <https://brasil.mapbiomas.org/>, Coleção 11 |
+| **Data Zoom / `datazoom.amazonia`** | Referência de arquitetura e pipeline (tabela long, cache, leitura das estatísticas do MapBiomas); fonte alternativa (`load_mapbiomas()`) quando o download oficial está bloqueado | <https://github.com/datazoompuc/datazoom.amazonia>, <https://datazoom.com.br/amazonia/en/> |
+| **geobr (IPEA)** | Malha municipal oficial do IBGE | <https://github.com/ipeaGDS/geobr> |
+| **IBGE** | Malha municipal e códigos de município | <https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html> |
+| **Google Earth Engine** | Plataforma em que o MapBiomas processa as imagens | <https://earthengine.google.com/> |
+| **USGS / NASA (Landsat)** | Imagens de satélite de 30 m | <https://www.usgs.gov/landsat-missions> |
+| **ESA (Sentinel-2)** | Imagens de 10 m para a coleção de 10 m | <https://www.copernicus.eu/> |
+| **Proj.4 / GDAL / PROJ** | Sistema de coordenadas e EPSG:5880 | <https://epsg.io/5880> |
+
+Os pacotes `desastresR`, `sisamR`, `queimadasR` e `climateR` do mesmo autor
+inspiraram a estrutura (nomes em português, cache local, mensagens com
+`cli`).
+
+Se você usa o solosR em um artigo, uma citação sugerida (veja também
+`citation("solosR")`):
+
+> Tassinari, W. *solosR: percentuais municipais de uso e cobertura da terra
+> do MapBiomas para o Brasil*. Pacote R, versão 0.1.1.
+> https://github.com/wtassinari/solosR
+
+e, obrigatoriamente, o MapBiomas:
+
+> MapBiomas Brasil. *Coleção 11 da série anual de mapas de cobertura e uso de
+> solo do Brasil*. https://brasil.mapbiomas.org (Souza et al., 2020,
+> *Remote Sensing* 12(17):2735, https://doi.org/10.3390/rs12172735).
 
 ---
 
@@ -258,6 +405,11 @@ Só **cobertura e uso**, **fogo** e **água** têm tabela municipal oficial para
 
 ## Como o percentual é calculado
 
+`baixar_solos()` faz os passos abaixo sozinha (última etapa do `verbose`,
+"somando a área total do município"). Use `calcular_percentual_municipal()`
+quando quiser uma linha por classe agregada em nível hierárquico, a
+auditoria da soma ou `pct_dentro_tema`.
+
 1. A área de cada classe (`valor_ha`) vem da tabela oficial do MapBiomas
    (a mesma usada na plataforma e no site).
 2. A área total do município vem do **IBGE via `geobr::read_municipality()`**,
@@ -290,7 +442,29 @@ Casos especiais, tratados de forma explícita:
 
 ---
 
-## Exemplo reprodutível: Rio de Janeiro, 2020
+## Exemplos reprodutíveis
+
+Todos os exemplos abaixo rodam com os dados reais do MapBiomas. Na
+primeira execução o arquivo oficial é baixado (78 MB para a cobertura 30 m)
+e fica no cache; as próximas chamadas levam segundos.
+
+Tempo típico medido (RJ, 4 tabelas do Fogo 5.1, 2 municípios, cache vazio):
+cerca de **1,5 min** para baixar e padronizar tudo e **0,4 s** na segunda
+chamada, graças a três otimizações:
+
+* **Download em paralelo:** quando você pede várias variáveis de uma vez,
+  os arquivos oficiais são baixados ao mesmo tempo (libcurl, até 4
+  conexões).
+* **Pré-recorte antes da expansão:** a tabela do MapBiomas vem em formato
+  largo (uma coluna por ano, 1985–2025). O pacote filtra os municípios da
+  UF/nome/código pedidos **antes** de transformar em formato longo. Um
+  recorte do RJ passa de 5.570 para 92 municípios; a padronização cai de
+  ~100 s para poucos segundos.
+* **Cache por recorte:** a tabela padronizada fica em
+  `~/.cache/R/solosR/planilhas/<variável>/recortes/<hash>.rds`, separada por
+  UF e municípios, para nunca servir dado de uma UF para outra.
+
+### Rio de Janeiro, 2020 (estado completo)
 
 ```r
 library(solosR)
@@ -303,6 +477,9 @@ cobertura_rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
 #    Forest, Herbaceous and Shrubby Vegetation, Farming,
 #    Non vegetated area, Water
 pct <- calcular_percentual_municipal(cobertura_rj, uf = "RJ", nivel = 1)
+# `nivel = 1` filtra as classes até o grupo; a tabela continua com uma linha
+# por classe (Urban Area, Mining, Soja...). Para somar um grupo inteiro:
+aggregate(area_ha ~ municipio + class_level_1, data = pct, FUN = sum, na.rm = TRUE)
 
 # 3. Municípios com mais de 50% de área florestal nativa
 pct |>
@@ -360,19 +537,289 @@ Percentual do território do estado (soma dos 92 municípios), por ano:
 | 2019 | 30,5 | 5,5 | 54,3 | 5,7 | 2,2 |
 | 2020 | 30,5 | 5,4 | 54,3 | 5,7 | 2,3 |
 
-### Outros temas no mesmo estilo
+### Fogo, desmatamento, água, mineração e outros estados
+
+#### Roraima: como o estado mudou entre 2010 e 2020
 
 ```r
-# Área queimada anual por classe de cobertura (MapBiomas Fogo 5.1)
-queimada <- baixar_solos(variavel = "area_queimada_cobertura", uf = "RJ", ano = 2023)
-calcular_percentual_municipal(queimada, uf = "RJ", nivel = 4)
+rr <- baixar_solos(variavel = "cobertura_30m", uf = "RR", periodo = c(2010, 2020))
+rr_pct <- calcular_percentual_municipal(rr, uf = "RR", nivel = 1, ano_malha = 2020)
 
-# Desmatamento (perda de vegetação nativa)
-desmat <- baixar_solos(variavel = "desmatamento", uf = "RJ", periodo = c(2019, 2020))
-
-# Superfície de água (Coleção 5)
-agua <- baixar_solos(variavel = "superficie_agua", uf = "RJ", ano = 2020)
+# área de cada grupo no estado (soma dos 15 municípios) e % do território
+mun_rr <- unique(rr_pct[, c("ano", "cod_municipio", "area_total_ha")])
+estado <- aggregate(area_ha ~ ano + class_level_1, data = rr_pct, FUN = sum, na.rm = TRUE)
+estado <- merge(estado, aggregate(area_total_ha ~ ano, data = mun_rr, FUN = sum))
+transform(estado, pct_area_estado = round(100 * area_ha / area_total_ha, 1))
 ```
+
+Percentual do território de Roraima por grupo (15 municípios):
+
+| ano | % Forest | % Herbaceous and Shrubby Vegetation | % Farming | % Non vegetated area | % Water |
+|:---|:---|:---|:---|:---|:---|
+| 2010 | 75,3 | 18,6 | 3,2 | 0,1 | 1,8 |
+| 2020 | 74,5 | 18,3 | 4,6 | 0,1 | 1,5 |
+
+#### São Paulo: onde ficam as lavouras
+
+```r
+sp <- baixar_solos(variavel = "cobertura_30m", uf = "SP", ano = 2020)
+sp_pct <- calcular_percentual_municipal(sp, uf = "SP", nivel = 2)
+
+# municípios com maior % de lavoura (Agriculture = soja, cana, café...)
+subset(sp_pct, class_level_2 == "Agriculture") |>
+  (function(d) d[order(-d$pct_area_municipio), c("municipio", "pct_area_municipio")])() |>
+  head(5)
+```
+
+| Município | % de lavoura (nível 2: Agriculture) |
+|:---|:---|
+| Cruzália | 88,5 |
+| Tarumã | 87,0 |
+| Taquaral | 86,9 |
+| Viradouro | 86,3 |
+| Cândido Mota | 86,3 |
+
+#### Minas Gerais: mineração em 2020
+
+```r
+mg <- baixar_solos(variavel = "mineracao", uf = "MG", ano = 2020)
+mg_pct <- calcular_percentual_municipal(mg, uf = "MG", nivel = 1)
+
+# municípios com maior área de mineração (Garimpo ou Industrial)
+aggregate(area_ha ~ municipio + class_level_1, data = mg_pct, FUN = sum, na.rm = TRUE) |>
+  (function(d) head(d[order(-d$area_ha), ], 5))()
+```
+
+| Município | Atividade | Área (ha) |
+|:---|:---|:---|
+| Ouro Preto | Industrial | 6.721,5 |
+| Itabira | Industrial | 6.049,2 |
+| Nova Lima | Industrial | 5.472,6 |
+| Itabirito | Industrial | 4.411,5 |
+| Congonhas | Industrial | 3.792,1 |
+
+#### Rio de Janeiro: queimadas de 2015 a 2020
+
+```r
+# já vem com area_total_ha e pct_area_municipio
+rj_q <- baixar_solos(variavel = "area_queimada_cobertura", uf = "RJ", periodo = 2015:2020)
+rj_qp <- calcular_percentual_municipal(rj_q, uf = "RJ", nivel = 1)
+
+# total queimado no estado por ano (soma das classes)
+aggregate(area_ha ~ ano, data = rj_qp, FUN = sum, na.rm = TRUE)
+# quanto disso foi em floresta
+aggregate(area_ha ~ ano, data = rj_qp, FUN = sum, subset = class_level_1 == "Forest")
+```
+
+A área queimada vem separada pela cobertura que pegou fogo (a tabela do
+Fogo 5.1 não tem os níveis `class_level_*`, só a coluna `classe`;
+`calcular_percentual_municipal()` aceita os dois formatos); para o total do
+estado, some as classes. O mesmo pixel pode queimar mais de uma vez no ano, então em municípios pequenos a soma pode passar de 100%. Resultado (91 municípios):
+
+| Ano | Área queimada (ha) | Área do RJ (ha) | % do RJ |
+|:---|:---|:---|:---|
+| 2015 | 21.014,0 | 4.448.931,0 | 0,5 |
+| 2016 | 23.165,3 | 4.448.931,0 | 0,5 |
+| 2017 | 27.903,9 | 4.448.931,0 | 0,6 |
+| 2018 | 7.116,3 | 4.448.931,0 | 0,2 |
+| 2019 | 21.641,2 | 4.448.931,0 | 0,5 |
+| 2020 | 21.407,3 | 4.448.931,0 | 0,5 |
+
+#### Rio de Janeiro: perda de vegetação nativa (desmatamento)
+
+```r
+rj_d <- baixar_solos(variavel = "desmatamento", uf = "RJ", periodo = 2010:2020)
+rj_dp <- calcular_percentual_municipal(rj_d, uf = "RJ", nivel = 1)
+
+# total por ano e os municípios com maior perda em 2020
+aggregate(area_ha ~ ano, data = rj_dp, FUN = sum, na.rm = TRUE)
+subset(rj_dp, ano == 2020) |>
+  (function(d) head(d[order(-d$area_ha), c("municipio", "area_ha", "pct_area_municipio")], 5))()
+```
+
+Total de vegetação nativa perdida no RJ (ha) por ano:
+
+| Ano | Desmatamento (ha) |
+|:---|:---|
+| 2010 | 10.793 |
+| 2011 | 8.086 |
+| 2012 | 8.235 |
+| 2013 | 7.352 |
+| 2014 | 10.713 |
+| 2015 | 27.063 |
+| 2016 | 14.589 |
+| 2017 | 11.626 |
+| 2018 | 13.031 |
+| 2019 | 10.041 |
+| 2020 | 11.776 |
+
+Maiores perdas municipais (todos os anos):
+
+| Município | Ano | Desmatamento (ha) | % do município |
+|:---|:---|:---|:---|
+| Itaperuna | 2015 | 3.018,1 | 2,7 |
+| Campos dos Goytacazes | 2015 | 2.286,6 | 0,6 |
+| Campos dos Goytacazes | 2016 | 1.990,6 | 0,5 |
+| Campos dos Goytacazes | 2010 | 1.918,7 | 0,5 |
+| Campos dos Goytacazes | 2017 | 1.659,2 | 0,4 |
+
+#### Rio de Janeiro: superfície de água (Coleção 5, 2010 a 2020)
+
+```r
+rj_w <- baixar_solos(variavel = "superficie_agua", uf = "RJ", periodo = c(2010, 2020))  # 2010 a 2020
+rj_wp <- calcular_percentual_municipal(rj_w, uf = "RJ")
+aggregate(area_ha ~ ano, data = rj_wp, FUN = sum, na.rm = TRUE)
+```
+
+| Ano | Superfície de água (ha) | Área do RJ (ha) | % do RJ |
+|:---|:---|:---|:---|
+| 2010 | 96.844,0 | 4.449.452,6 | 2,2 |
+| 2011 | 94.889,3 | 4.449.452,6 | 2,1 |
+| 2012 | 94.666,9 | 4.449.452,6 | 2,1 |
+| 2013 | 91.904,4 | 4.449.452,6 | 2,1 |
+| 2014 | 90.251,4 | 4.449.452,6 | 2,0 |
+| 2015 | 87.435,0 | 4.449.452,6 | 2,0 |
+| 2016 | 88.794,4 | 4.449.452,6 | 2,0 |
+| 2017 | 87.686,2 | 4.449.452,6 | 2,0 |
+| 2018 | 89.926,8 | 4.449.452,6 | 2,0 |
+| 2019 | 90.217,8 | 4.449.452,6 | 2,0 |
+| 2020 | 93.175,3 | 4.449.452,6 | 2,1 |
+
+Municípios com maior proporção de água em 2020 (lagos, represas e reservatórios; o oceano fica fora da máscara):
+
+| Município | Superfície de água 2020 (ha) | % do município |
+|:---|:---|:---|
+| Arraial do Cabo | 8.745,5 | 56,2 |
+| Iguaba Grande | 1.143,7 | 22,0 |
+| São Pedro da Aldeia | 5.674,5 | 16,8 |
+| Quissamã | 8.149,4 | 11,1 |
+| Araruama | 6.752,1 | 10,4 |
+
+#### Um ou mais municípios, com área total e percentual prontos
+
+```r
+d <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                  municipio = c("Paraty", "Angra dos Reis", "3304557"))
+subset(d, classe_pt %in% c("Formação Florestal", "Pastagem", "Área Urbanizada"),
+       select = c(municipio, classe_pt, area_ha, area_total_ha, pct_area_municipio))
+```
+
+| Município | Classe | Área da classe (ha) | Área total do município (ha) | % do município |
+|:---|:---|---:|---:|---:|
+| Angra dos Reis | Formação Florestal | 67.438,8 | 83.383,4 | 80,9 |
+| Angra dos Reis | Pastagem | 1.947,7 | 83.383,4 | 2,3 |
+| Angra dos Reis | Área Urbanizada | 2.378,9 | 83.383,4 | 2,9 |
+| Paraty | Formação Florestal | 80.036,0 | 93.565,4 | 85,5 |
+| Paraty | Pastagem | 2.291,7 | 93.565,4 | 2,4 |
+| Paraty | Área Urbanizada | 651,9 | 93.565,4 | 0,7 |
+| Rio de Janeiro | Formação Florestal | 25.720,7 | 121.821,3 | 21,1 |
+| Rio de Janeiro | Pastagem | 7.544,6 | 121.821,3 | 6,2 |
+| Rio de Janeiro | Área Urbanizada | 57.269,2 | 121.821,3 | 47,0 |
+
+O recorte por município funciona assim:
+
+| Argumento | Exemplo | O que aceita |
+|:---|:---|:---|
+| `municipio` | `c("Paraty", "Angra dos Reis")` | Um ou vários nomes, com ou sem acento e em qualquer caixa (`"PARATY"`, `"Angra dos Reis - RJ"`); código IBGE também vale |
+| `cod_municipio` | `c("3304557", "3303807")` | Um ou vários códigos IBGE de 7 dígitos |
+| `uf` | `"RJ"` | Filtra o estado; se ficar de fora, o município é buscado no Brasil inteiro |
+
+* Com códigos e nomes juntos, vale a união (tudo o que foi pedido).
+* Um nome parcial só é usado se for inequívoco (`"Cachoeiras"` ->
+  Cachoeiras de Macacu). Ambíguo (`"Rio"`) gera aviso
+  (`solosR_municipio_ambiguo`).
+* Nome inexistente gera aviso `solosR_municipio_ausente` com a lista do que
+  não foi encontrado.
+* Os mesmos argumentos `municipio`/`cod_municipio` valem em
+  `calcular_percentual_municipal()` e `calcular_percentual_grupo()`.
+* Com `percentual = FALSE`, `baixar_solos()` devolve só `valor_ha` (sem a
+  consulta à malha do IBGE).
+
+O mesmo exemplo, com o verbose ligado (`verbose = TRUE`, padrão):
+
+```
+i Etapa 1/5: preparando o pedido: variável(is), anos, UF e municípios
+i Ano(s): 2020-2020
+i UF: RJ
+i Municípios pedidos: 3 (Paraty, Angra dos Reis)
+i Fonte(s) a processar: cobertura_30m
+i Cache: /home/ubuntu/.cache/R/solosR (usar_cache = TRUE)
+i Etapa 2/5 [cobertura_30m]: obtendo o arquivo oficial do MapBiomas (download ou cache)
+i Baixando cobertura_30m_drive.bin (74,7 MB) de drive.google.com ...
+i Download concluído: 74,7 MB em 31,4 s -> cobertura_30m_drive.bin
+i Descompactando cobertura_30m_drive.bin -> MAPBIOMAS_BRAZIL-COL.11-BIOME_STATE_MUNICIPALITY.xlsx ...
+i Etapa 3/5 [cobertura_30m]: lendo a aba "COVERAGE_11" e padronizando código, ano e classes
+i Etapa 3/5 [cobertura_30m]: padronizado em 14,9 s: 44.813 linhas, 92 município(s), anos 1985-2025
+i Etapa 4/5 [cobertura_30m]: aplicando o recorte: 44.813 -> 46 linhas, 3 município(s), ano(s) 2020-2020
+i Etapa 5/5: somando a área total do município (IBGE/geobr, EPSG:5880) para calcular pct_area_municipio
+i Pronto: 46 linhas, 3 município(s).
+```
+
+Na segunda chamada, a etapa 2/5 mostra a tabela que já está no cache do
+recorte (`recorte_<hash>.rds`) e tudo leva menos de 1 segundo.
+
+
+Com `verbose = FALSE`, `baixar_solos()`, `calcular_percentual_municipal()` e
+`calcular_percentual_grupo()` ficam totalmente silenciosos (útil em
+relatórios e scripts automáticos).
+
+
+### Indicadores prontos: remanescente florestal e vegetação nativa
+
+Um dos usos mais comuns em epidemiologia é o **percentual de remanescente
+florestal** (e o de **vegetação nativa total**) do município.
+`calcular_percentual_grupo()` soma sozinha as classes de cada grupo, para
+qualquer município, UF e ano ou período:
+
+```r
+# cobertura do RJ, 2015 a 2020 (baixa o arquivo oficial na primeira vez)
+rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", periodo = c(2015, 2020))
+
+grupos <- list(
+  "Remanescente florestal" = "Forest",
+  "Vegetacao nativa" = c("Forest", "Herbaceous and Shrubby Vegetation"),
+  "Agropecuaria" = "Farming"
+)
+g <- calcular_percentual_grupo(rj, periodo = c(2015, 2020), grupos = grupos)
+
+# ranking de 2020
+g2020 <- subset(g, ano == 2020)
+g2020[order(-g2020$pct_area_municipio), ][1:10, ]
+```
+
+Use `list()` (e não `c()`) quando o grupo tiver mais de uma classe. Também dá
+para filtrar pelos nomes em português com `coluna = "classe_pt"`:
+
+```r
+calcular_percentual_grupo(rj, ano = 2020, coluna = "classe_pt",
+                          grupos = list("Soja e cana" = c("Soja", "Cana-de-açúcar")))
+```
+
+| Indicador | Filtro (`class_level_1`) | O que entra |
+|:---|:---|:---|
+| Remanescente florestal | `"Forest"` | Formação Florestal, Formação Savânica, Mangue, Floresta Alagável, Savana Alagada, Restinga Arbórea e Restinga Herbácea/Arbustiva. **Não** entra Silvicultura (eucalipto, pinus), que fica em `"Farming"` |
+| Vegetação nativa total | `"Forest"` + `"Herbaceous and Shrubby Vegetation"` | O anterior + Wetland, Formação Campestre, Formação Herbáceo-Arbustiva e Afloramento Rochoso |
+
+> Em coleções antigas do MapBiomas (como a Coleção 6.0) o segundo grupo se
+> chamava `"Non Forest Natural Formation"`; a lógica é a mesma.
+
+Script pronto para rodar: `inst/exemplos/cobertura_RJ_solosR.R`
+(`source(system.file("exemplos", "cobertura_RJ_solosR.R", package = "solosR"))`).
+
+Municípios do RJ com maior remanescente florestal em 2020 (resultado real):
+
+| Município | Remanescente florestal (ha) | % remanescente florestal | % vegetação nativa |
+|:---|:---|:---|:---|
+| Paraty | 83.904,7 | 89,80 | 90,79 |
+| Angra dos Reis | 71.065,7 | 86,36 | 87,08 |
+| Mangaratiba | 29.105,3 | 78,07 | 79,86 |
+| Nova Friburgo | 64.589,3 | 67,89 | 69,50 |
+| Engenheiro Paulo de Frontin | 8.890,1 | 62,94 | 64,35 |
+| Cachoeiras de Macacu | 58.884,0 | 60,67 | 62,13 |
+| Teresópolis | 45.620,0 | 58,04 | 62,27 |
+| Petrópolis | 45.678,6 | 56,85 | 63,81 |
+| Itatiaia | 13.215,1 | 54,31 | 62,11 |
+| Rio Claro | 44.748,7 | 52,43 | 56,27 |
 
 ### Variáveis que não têm tabela municipal
 
@@ -447,7 +894,9 @@ solosR/
 ├── data/
 │   └── legenda_cobertura_col11.rda   # legenda oficial + nota de saúde
 ├── data-raw/              # scripts que geram data/ e auditam o catálogo
-├── inst/extdata/          # recorte RJ 2015-2020 (exemplos e vinheta)
+├── inst/
+│   ├── extdata/           # recorte RJ 2015-2020 (exemplos e vinheta)
+│   └── exemplos/          # scripts de exemplo (solosR e datazoom.amazonia)
 ├── man/                   # Rd gerados + figures/logo.png (sticker)
 ├── tests/testthat/        # testes unitários (mocks de schema, percentuais)
 └── vignettes/solosR.Rmd   # vinheta curta

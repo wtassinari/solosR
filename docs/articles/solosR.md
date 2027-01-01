@@ -111,13 +111,14 @@ names(cobertura_rj)
 #>  [1] "fonte_id"           "tema"               "variavel"          
 #>  [4] "colecao"            "cod_municipio"      "municipio"         
 #>  [7] "uf"                 "nome_uf"            "bioma"             
-#> [10] "ano"                "valor_ha"           "classe_id"         
-#> [13] "classe"             "classe_pt"          "id"                
-#> [16] "country"            "regiao"             "municipality_state"
-#> [19] "class_level_0"      "class_level_1"      "class_level_2"     
-#> [22] "class_level_3"      "class_level_4"      "cod_class_level_0" 
-#> [25] "cod_class_level_1"  "cod_class_level_2"  "cod_class_level_3" 
-#> [28] "cod_class_level_4"
+#> [10] "ano"                "valor_ha"           "area_ha"           
+#> [13] "classe_id"          "classe"             "classe_pt"         
+#> [16] "id"                 "country"            "regiao"            
+#> [19] "municipality_state" "class_level_0"      "class_level_1"     
+#> [22] "class_level_2"      "class_level_3"      "class_level_4"     
+#> [25] "cod_class_level_0"  "cod_class_level_1"  "cod_class_level_2" 
+#> [28] "cod_class_level_3"  "cod_class_level_4"  "area_total_ha"     
+#> [31] "pct_area_municipio"
 ```
 
 Cada linha é uma combinação de município, ano e classe. `valor_ha` é a

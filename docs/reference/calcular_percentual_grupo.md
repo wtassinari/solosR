@@ -17,10 +17,12 @@ calcular_percentual_grupo(
   periodo = NULL,
   uf = NULL,
   cod_municipio = NULL,
+  municipio = NULL,
   ano_malha = NULL,
   tolerancia = 2,
   cache_dir = NULL,
-  usar_cache = TRUE
+  usar_cache = TRUE,
+  verbose = TRUE
 )
 ```
 
@@ -50,8 +52,8 @@ calcular_percentual_grupo(
   Coluna usada para escolher as classes: `"class_level_1"` a
   `"class_level_4"`, `"classe"`, `"classe_pt"` (nomes em português) etc.
 
-- ano, periodo, uf, cod_municipio, ano_malha, tolerancia, cache_dir,
-  usar_cache:
+- ano, periodo, uf, cod_municipio, municipio, ano_malha, tolerancia,
+  cache_dir, usar_cache, verbose:
 
   Como em
   [`calcular_percentual_municipal()`](https://wtassinari.github.io/solosR/reference/calcular_percentual_municipal.md).
@@ -80,6 +82,13 @@ g <- calcular_percentual_grupo(rj, ano = 2020, grupos = list(
   "Remanescente florestal" = "Forest",
   "Vegetacao nativa" = c("Forest", "Herbaceous and Shrubby Vegetation"),
   "Agropecuaria" = "Farming"))
+#> ℹ Etapa 1/4: conferindo os dados (1.093 linhas)
+#> ℹ Etapa 2/4: aplicando o recorte: 92 município(s), ano(s) 2020-2020
+#> ℹ Etapa 3/4: obtendo a área total do município (geobr, malha 2020, EPSG:5880)
+#> ℹ Etapa 4/4: calculando percentuais e auditoria da soma
+#> ℹ Auditoria da soma das classes x malha: 932 ok, 161 divergente(s) (tolerância
+#>   2%)
+#> ℹ Etapa 4/4: agrupando 3 grupo(s) de classes
 head(g)
 #> # A tibble: 6 × 13
 #>   tema  variavel cod_municipio municipio uf      ano grupo area_ha area_total_ha

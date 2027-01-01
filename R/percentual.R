@@ -35,7 +35,10 @@
 #' @param periodo Anos a manter: vetor de anos ou `c(primeiro, ultimo)`.
 #'   Equivale a passar vários valores em `ano`.
 #' @param uf UF(s) a incluir (sigla, nome ou código).
-#' @param cod_municipio Código(s) IBGE de 7 dígitos.
+#' @param cod_municipio Código(s) IBGE de 7 dígitos (um ou vários).
+#' @param municipio Nome(s) do(s) município(s) (um ou vários), sem se importar
+#'   com acentos e caixa; aceita também códigos de 7 dígitos. Vale a união
+#'   com `cod_municipio`. Nomes não encontrados geram aviso.
 #' @param nivel Nível hierárquico usado como classe (0 = mais geral, 4 =
 #'   mais detalhado). Níveis inexistentes na tabela são ignorados e o nível
 #'   máximo disponível é usado (`classe` para temas sem hierarquia).
@@ -66,16 +69,20 @@
 #' }
 calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
                                           uf = NULL, cod_municipio = NULL,
+                                          municipio = NULL,
                                           nivel = 4L, por = NULL,
                                           area_ref = c("geobr", "fonte"), ano_malha = NULL,
                                           tolerancia = 2, auditar = TRUE,
-                                          cache_dir = NULL, usar_cache = TRUE) {
+                                          cache_dir = NULL, usar_cache = TRUE,
+                                          verbose = TRUE) {
   area_ref <- match.arg(area_ref)
+  respeitar_verbose(verbose)
   if (!is.null(periodo)) {
     periodo <- as.integer(periodo)
     if (length(periodo) == 2L) periodo <- seq(periodo[1], periodo[2])
     ano <- unique(c(ano, periodo))
   }
+  etapa(1, 4, NULL, "conferindo os dados (", fmt_num(nrow(dados), 0), " linhas)")
   dados <- verificar_esquema(dados)
   nivel <- as.integer(nivel)
   if (length(nivel) != 1L || is.na(nivel) || nivel < 0L || nivel > 4L) {
@@ -85,13 +92,16 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
     erro("solosR_arg", "`ano` deve ser inteiro (ex.: 2020).")
   }
 
-  d <- filtrar_dados(dados, ano = ano, uf = uf, cod_municipio = cod_municipio)
+  recorte <- resolver_recorte(cod_municipio, municipio, uf = uf)
+  d <- filtrar_dados(dados, ano = ano, uf = uf, recorte = recorte)
   if (nrow(d) == 0) {
-    aviso("Nenhuma linha ap\u00f3s os filtros (`ano`, `uf`, `cod_municipio`).",
+    aviso("Nenhuma linha ap\u00f3s os filtros (`ano`, `uf`, `cod_municipio`, `municipio`).",
           class = "solosR_vazio")
     return(tibble::as_tibble(d))
   }
 
+  etapa(2, 4, NULL, "aplicando o recorte: ", fmt_num(length(unique(d$cod_municipio)), 0),
+        " município(s), ano(s) ", paste(range(d$ano), collapse = "-"))
   nv_todos <- niveis_disponiveis(d)
   nv <- nv_todos[as.integer(sub(".*_", "", nv_todos)) <= nivel]
   chave_classe <- if (length(nv)) nv else "classe"
@@ -112,6 +122,8 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
   if (area_ref == "geobr") {
     # ano da malha: o informado; senão o ano do dado (quando único)
     am <- ano_malha %||% if (length(ano) == 1L) ano else NULL
+    etapa(3, 4, NULL, "obtendo a área total do município (geobr",
+          if (is.null(am)) "" else paste0(", malha ", am), ", EPSG:5880)")
     area <- area_dos_codigos(unique(agg$cod_municipio), dados = d, ano_malha = am,
                              cache_dir = cache_dir, usar_cache = usar_cache)
     agg <- merge(agg, area, by = "cod_municipio", all.x = TRUE, sort = FALSE)
@@ -120,12 +132,14 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
       agg$area_geobr_ha <- NULL
     }
   } else {
+    etapa(3, 4, NULL, "somando a área das classes como denominador (area_ref = \"fonte\")")
     tot <- agregar_soma(transform(d, .todas = "total"),
                         unique(c("cod_municipio", "ano", "tema", "variavel", ".todas")))
     names(tot)[names(tot) == "area_ha"] <- "area_total_ha"
     agg <- merge(agg, tot, by = intersect(names(agg), names(tot)), all.x = TRUE, sort = FALSE)
   }
 
+  etapa(4, 4, NULL, "calculando percentuais", if (isTRUE(auditar)) " e auditoria da soma" else "")
   # Percentual sobre a área municipal
   agg$area_total_ha <- as.numeric(agg$area_total_ha)
   agg$area_ha <- as.numeric(agg$area_ha)
@@ -161,6 +175,12 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
 
   agg$situacao <- ifelse(zero, "area_zero",
                          ifelse(is.na(agg$area_total_ha), "sem_malha", "ok"))
+  if (isTRUE(auditar) && "auditoria" %in% names(agg)) {
+    info("Auditoria da soma das classes x malha: ",
+         sum(agg$auditoria == "ok", na.rm = TRUE), " ok, ",
+         sum(agg$auditoria == "divergente", na.rm = TRUE), " divergente(s) (tolerância ",
+         tolerancia, "%)")
+  }
 
   acima <- !is.na(agg$pct_area_municipio) & agg$pct_area_municipio > 100 + tolerancia
   if (any(acima)) {
@@ -207,33 +227,48 @@ verificar_esquema <- function(dados) {
   dados$cod_municipio <- as.character(dados$cod_municipio)
   dados$ano <- as.integer(dados$ano)
   dados$valor_ha <- as.numeric(dados$valor_ha)
-  if (!"tema" %in% names(dados)) dados$tema <- NA_character_
-  if (!"variavel" %in% names(dados)) dados$variavel <- NA_character_
-  if (!"fonte_id" %in% names(dados)) dados$fonte_id <- NA_character_
+  if (!"tema" %in% names(dados)) dados$tema <- ""
+  if (!"variavel" %in% names(dados)) dados$variavel <- ""
+  if (!"fonte_id" %in% names(dados)) dados$fonte_id <- ""
+  # aggregate() descarta grupos com NA na chave: tabelas montadas à mão
+  # sem esses campos continuam funcionando.
+  for (v in c("tema", "variavel", "fonte_id")) {
+    dados[[v]] <- as.character(dados[[v]])
+    dados[[v]][is.na(dados[[v]])] <- ""
+  }
   dados
 }
 
-filtrar_dados <- function(d, ano = NULL, uf = NULL, cod_municipio = NULL) {
+filtrar_dados <- function(d, ano = NULL, uf = NULL, cod_municipio = NULL,
+                          municipio = NULL, recorte = NULL) {
   if (!is.null(ano)) d <- d[d$ano %in% as.integer(ano), , drop = FALSE]
-  if (!is.null(uf)) d <- d[d$uf %in% normalizar_uf(uf), , drop = FALSE]
-  if (!is.null(cod_municipio)) {
-    cod <- padronizar_cod_municipio(cod_municipio, uf_esperada = uf, origem = "cod_municipio")
-    d <- d[d$cod_municipio %in% cod[!is.na(cod)], , drop = FALSE]
-  }
+  if (!is.null(uf) && "uf" %in% names(d)) d <- d[d$uf %in% normalizar_uf(uf), , drop = FALSE]
+  if (is.null(recorte)) recorte <- resolver_recorte(cod_municipio, municipio, uf = uf)
+  d <- recortar_municipios(d, recorte)
   d
 }
 
 # soma de valor_ha por chaves, sem dependências externas
 agregar_soma <- function(d, chaves) {
   chaves <- unique(chaves)
+  # aggregate() descarta grupos com NA em qualquer chave: remove antes
+  # (acontece com tabela montada à mão sem `tema`/`variavel`).
+  na <- Reduce(`|`, lapply(chaves, function(v) is.na(d[[v]])))
+  d <- d[!na, , drop = FALSE]
   f <- lapply(chaves, function(v) d[[v]])
   r <- stats::aggregate(list(area_ha = d$valor_ha), by = f, FUN = function(x) sum(x, na.rm = TRUE))
   names(r)[seq_along(chaves)] <- chaves
+  for (v in chaves) if (is.integer(d[[v]])) r[[v]] <- as.integer(r[[v]])
   r
 }
 
 # Junta a `col` de `d` (primeiro valor de cada grupo `chave`) a `agg`.
 juntar_primeiro <- function(agg, d, chave, col) {
+  # Temas sem hierarquia (ex.: fogo por classe) usam `classe` como chave:
+  # a coluna já está em `agg` e não precisa (nem pode) ser juntada.
+  if (col %in% chave) return(agg)
+  na <- Reduce(`|`, lapply(chave, function(v) is.na(d[[v]])))
+  d <- d[!na, , drop = FALSE]
   r <- stats::aggregate(list(.v = d[[col]]), by = lapply(chave, function(v) d[[v]]),
                         FUN = function(x) x[1])
   names(r)[seq_along(chave)] <- chave
@@ -290,6 +325,11 @@ nomes_por_codigo <- function(d) {
 # Junta a área municipal (malha do ano, quando poss\u00edvel) aos c\u00f3digos.
 area_dos_codigos <- function(cods, dados, ano_malha = NULL, cache_dir = NULL,
                              usar_cache = TRUE) {
+  cods <- unique(as.character(cods[!is.na(cods)]))
+  if (!length(cods)) {
+    return(data.frame(cod_municipio = character(0), area_geobr_ha = numeric(0),
+                      stringsAsFactors = FALSE))
+  }
   ufs <- unique(uf_por_codigo(cods))
   ufs <- ufs[!is.na(ufs)]
   partes <- lapply(ufs, function(u) {
@@ -340,7 +380,7 @@ area_dos_codigos <- function(cods, dados, ano_malha = NULL, cache_dir = NULL,
 #'   grupo é a própria classe.
 #' @param coluna Coluna usada para escolher as classes: `"class_level_1"` a
 #'   `"class_level_4"`, `"classe"`, `"classe_pt"` (nomes em português) etc.
-#' @param ano,periodo,uf,cod_municipio,ano_malha,tolerancia,cache_dir,usar_cache
+#' @param ano,periodo,uf,cod_municipio,municipio,ano_malha,tolerancia,cache_dir,usar_cache,verbose
 #'   Como em [calcular_percentual_municipal()]. `periodo` pode ser um vetor
 #'   de anos ou `c(primeiro, ultimo)`.
 #' @return `tibble` com `tema`, `variavel`, `cod_municipio`, `municipio`,
@@ -360,9 +400,11 @@ area_dos_codigos <- function(cods, dados, ano_malha = NULL, cache_dir = NULL,
 #' }
 calcular_percentual_grupo <- function(dados, grupos, coluna = "class_level_1",
                                       ano = NULL, periodo = NULL, uf = NULL,
-                                      cod_municipio = NULL, ano_malha = NULL,
-                                      tolerancia = 2, cache_dir = NULL,
-                                      usar_cache = TRUE) {
+                                      cod_municipio = NULL, municipio = NULL,
+                                      ano_malha = NULL, tolerancia = 2,
+                                      cache_dir = NULL, usar_cache = TRUE,
+                                      verbose = TRUE) {
+  respeitar_verbose(verbose)
   if (missing(grupos) || !length(grupos)) {
     erro("solosR_arg", "Informe `grupos` (ex.: c(\"Remanescente florestal\" = \"Forest\")).")
   }
@@ -384,13 +426,28 @@ calcular_percentual_grupo <- function(dados, grupos, coluna = "class_level_1",
   nms[vazio] <- vapply(grupos[vazio], paste, character(1), collapse = " + ")
   names(grupos) <- nms
 
-  pct <- if ("pct_area_municipio" %in% names(dados) && "area_total_ha" %in% names(dados)) {
-    dados
-  } else {
+  # tabela já calculada por calcular_percentual_municipal() (tem auditoria)
+  ja_calculado <- all(c("pct_area_municipio", "area_total_ha", "auditoria", "situacao") %in%
+                        names(dados))
+  tem_filtro <- !is.null(cod_municipio) || !is.null(municipio) || !is.null(uf) || !is.null(ano) ||
+    !is.null(periodo)
+  pct <- if (!ja_calculado) {
     calcular_percentual_municipal(dados, ano = ano, periodo = periodo, uf = uf,
-                                  cod_municipio = cod_municipio, nivel = 4,
-                                  ano_malha = ano_malha, tolerancia = tolerancia,
-                                  cache_dir = cache_dir, usar_cache = usar_cache)
+                                  cod_municipio = cod_municipio, municipio = municipio,
+                                  nivel = 4, ano_malha = ano_malha,
+                                  tolerancia = tolerancia, cache_dir = cache_dir,
+                                  usar_cache = usar_cache, verbose = verbose)
+  } else if (tem_filtro) {
+    # dados já vieram de calcular_percentual_municipal(): só recorta
+    if (!is.null(periodo)) {
+      periodo <- as.integer(periodo)
+      if (length(periodo) == 2L) periodo <- seq(periodo[1], periodo[2])
+      ano <- unique(c(ano, periodo))
+    }
+    filtrar_dados(dados, ano = ano, uf = uf, cod_municipio = cod_municipio,
+                  municipio = municipio)
+  } else {
+    dados
   }
   if (nrow(pct) == 0) {
     return(tibble::tibble(area_ha = numeric(0), pct_area_municipio = numeric(0)))
@@ -408,6 +465,7 @@ calcular_percentual_grupo <- function(dados, grupos, coluna = "class_level_1",
           class = "solosR_grupo_ausente")
   }
 
+  etapa(4, 4, NULL, "agrupando ", length(grupos), " grupo(s) de classes")
   chave_linha <- c("tema", "variavel", "cod_municipio", "ano")
   base <- unique(as.data.frame(pct[, c(chave_linha, "municipio", "uf", "area_total_ha",
                                       "auditoria", "situacao")]))

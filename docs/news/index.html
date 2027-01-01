@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">solosR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,50 +33,33 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.1" id="solosr-011">solosR 0.1.1<a class="anchor" aria-label="anchor" href="#solosr-011"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.1.2" id="solosr-012">solosR 0.1.2<a class="anchor" aria-label="anchor" href="#solosr-012"></a></h2>
 <ul><li>
-<code><a href="../reference/baixar_solos.html">baixar_solos()</a></code> sem <code>arquivos =</code> não falha mais com “Arquivo não encontrado: NA” (bug da 0.1.0).</li>
-<li>Desmatamento, vegetação secundária, mineração, irrigação e ciclos de cultivo (xlsx direto) são lidos corretamente, sem tratá-los como zip.</li>
-<li>Superfície de água: escolhe o arquivo <code>MUNICIPALITIES</code> (e não o <code>PRIORITY_MUNICIPALITIES</code>) dentro do zip.</li>
+<strong>Percentual direto no <code><a href="../reference/baixar_solos.html">baixar_solos()</a></code>:</strong> a tabela agora volta com <code>area_ha</code> (igual a <code>valor_ha</code>), <code>area_total_ha</code> (malha do IBGE/geobr em EPSG:5880) e <code>pct_area_municipio</code>, sem precisar chamar <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code>. Use <code>percentual = FALSE</code> para desligar.</li>
 <li>
-<code>classe_pt</code> preenchida em todas as variáveis (mineração, fogo, água, desmatamento).</li>
-<li>README e site pkgdown com exemplos de Roraima, São Paulo, Minas Gerais e Rio de Janeiro (fogo, desmatamento, água, mineração e um município).</li>
-<li>Nova função <code><a href="../reference/calcular_percentual_grupo.html">calcular_percentual_grupo()</a></code>: percentual do município de um grupo de classes (ex.: remanescente florestal, vegetação nativa), para qualquer município, UF e ano ou período, filtrando por <code>class_level_*</code> ou pelos nomes em português (<code>coluna = "classe_pt"</code>).</li>
+<strong>Recorte por municípios:</strong> novo argumento <code>municipio</code> (um ou vários nomes, com ou sem acento/caixa) em <code><a href="../reference/baixar_solos.html">baixar_solos()</a></code>, <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code> e <code><a href="../reference/calcular_percentual_grupo.html">calcular_percentual_grupo()</a></code>. <code>cod_municipio</code> aceita vetor; códigos e nomes podem ser combinados (união). Nome parcial só é aceito se for inequívoco; nomes ausentes e ambíguos geram avisos <code>solosR_municipio_ausente</code> e <code>solosR_municipio_ambiguo</code>.</li>
 <li>
-<code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code> aceita <code>periodo</code> e devolve <code>classe</code> e <code>classe_pt</code> nas folhas.</li>
-<li>Novos arquivos para o GitHub: CONTRIBUTING, código de conduta, modelos de issue, workflow do pkgdown e guia de publicação.</li>
+<strong>Verbose por etapa</strong> (<code>Etapa 1/5 ... Etapa 5/5</code>, com fonte, aba, tamanho e tempo do download, linhas antes/depois do recorte e municípios) também em <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code> e <code><a href="../reference/calcular_percentual_grupo.html">calcular_percentual_grupo()</a></code>. <code>verbose = FALSE</code> silencia tudo.</li>
+<li>
+<strong>Velocidade:</strong> download paralelo das tabelas (libcurl, até 4 conexões), leitura em paralelo (<code>options(solosR.cores = N)</code>, Linux/macOS), pré-recorte por UF/município antes da expansão largo -&gt; longo (tabelas de fogo de 1,6 a 2,5 milhões de linhas ficam em poucos segundos no recorte de um estado) e cache da tabela padronizada <strong>por recorte</strong> (<code>planilhas/&lt;variável&gt;/recortes/&lt;hash&gt;.rds</code>). Medição: 4 tabelas do Fogo 5.1 no RJ com 2 municípios, cache vazio, de ~5,3 min para ~1,6 min; 0,4 s na segunda chamada.</li>
+<li>Correção: <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code> falhava com a área queimada por cobertura (Fogo 5.1), que não tem colunas <code>class_level_*</code> (“‘by’ must specify a uniquely valid column”).</li>
+<li>Correção: tabelas montadas à mão sem <code>tema</code>/<code>variavel</code> não são mais descartadas na agregação.</li>
+<li>Testes novos (recorte, verbose, percentual no <code><a href="../reference/baixar_solos.html">baixar_solos()</a></code>, cache por recorte) com malha mock baseada nas áreas reais do geobr (EPSG:5880).</li>
 </ul></div>
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.0" id="solosr-010">solosR 0.1.0<a class="anchor" aria-label="anchor" href="#solosr-010"></a></h2>
-<p>Primeira versão.</p>
-<div class="section level3">
-<h3 id="download-e-padronização-0-1-0">Download e padronização<a class="anchor" aria-label="anchor" href="#download-e-padroniza%C3%A7%C3%A3o-0-1-0"></a></h3>
+<h2 class="pkg-version" data-toc-text="0.1.2" id="solosr-012-1">solosR 0.1.2<a class="anchor" aria-label="anchor" href="#solosr-012-1"></a></h2>
 <ul><li>
-<code><a href="../reference/baixar_solos.html">baixar_solos()</a></code> baixa, padroniza e filtra as estatísticas municipais oficiais do MapBiomas (xlsx/xlsm, inclusive os arquivos do Google Drive e os zips com um xlsm por recorte territorial). Funciona com xlsx direto (desmatamento, vegetação secundária, mineração, irrigação) e com zips de xlsm (fogo, água).</li>
+<strong>Percentual direto no <code><a href="../reference/baixar_solos.html">baixar_solos()</a></code>:</strong> a tabela agora volta com <code>area_ha</code> (igual a <code>valor_ha</code>), <code>area_total_ha</code> (malha do IBGE/geobr em EPSG:5880) e <code>pct_area_municipio</code>, sem precisar chamar <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code>. Use <code>percentual = FALSE</code> para desligar.</li>
 <li>
-<code><a href="../reference/atualizar_base_solos.html">atualizar_base_solos()</a></code>, <code><a href="../reference/info_base_solos.html">info_base_solos()</a></code> e <code><a href="../reference/ultima_atualizacao_solos.html">ultima_atualizacao_solos()</a></code>: cache local em <code>tools::R_user_dir("solosR", "cache")</code> com índice (<code>catalogo.csv</code>) e histórico (<code>atualizacoes.csv</code>).</li>
-<li>Esquema canônico: <code>cod_municipio</code> (7 dígitos, com checagem de UF), <code>uf</code>, <code>municipio</code>, <code>bioma</code>, <code>ano</code>, <code>valor_ha</code>, <code>classe_id</code>, <code>classe</code>, <code>classe_pt</code> e <code>class_level_0..4</code> (+ <code>cod_class_level_0..4</code>).</li>
+<strong>Recorte por municípios:</strong> novo argumento <code>municipio</code> (um ou vários nomes, com ou sem acento/caixa) em <code><a href="../reference/baixar_solos.html">baixar_solos()</a></code>, <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code> e <code><a href="../reference/calcular_percentual_grupo.html">calcular_percentual_grupo()</a></code>. <code>cod_municipio</code> aceita vetor; códigos e nomes podem ser combinados (união). Nome parcial só é aceito se for inequívoco; nomes ausentes e ambíguos geram avisos <code>solosR_municipio_ausente</code> e <code>solosR_municipio_ambiguo</code>.</li>
 <li>
-<code>arquivos =</code> permite usar arquivos baixados manualmente quando o download automático estiver bloqueado.</li>
+<strong>Verbose por etapa</strong> (<code>Etapa 1/5 ... Etapa 5/5</code>, com fonte, aba, tamanho e tempo do download, linhas antes/depois do recorte e municípios) também em <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code> e <code><a href="../reference/calcular_percentual_grupo.html">calcular_percentual_grupo()</a></code>. <code>verbose = FALSE</code> silencia tudo.</li>
+<li>
+<strong>Velocidade:</strong> download paralelo das tabelas (libcurl, até 4 conexões), leitura em paralelo (<code>options(solosR.cores = N)</code>, Linux/macOS), pré-recorte por UF/município antes da expansão largo -&gt; longo (tabelas de fogo de 1,6 a 2,5 milhões de linhas ficam em poucos segundos no recorte de um estado) e cache da tabela padronizada <strong>por recorte</strong> (<code>planilhas/&lt;variável&gt;/recortes/&lt;hash&gt;.rds</code>). Medição: 4 tabelas do Fogo 5.1 no RJ com 2 municípios, cache vazio, de ~5,3 min para ~1,6 min; 0,4 s na segunda chamada.</li>
+<li>Correção: <code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code> falhava com a área queimada por cobertura (Fogo 5.1), que não tem colunas <code>class_level_*</code> (“‘by’ must specify a uniquely valid column”).</li>
+<li>Correção: tabelas montadas à mão sem <code>tema</code>/<code>variavel</code> não são mais descartadas na agregação.</li>
+<li>Testes novos (recorte, verbose, percentual no <code><a href="../reference/baixar_solos.html">baixar_solos()</a></code>, cache por recorte) com malha mock baseada nas áreas reais do geobr (EPSG:5880).</li>
 </ul></div>
-<div class="section level3">
-<h3 id="catálogo-0-1-0">Catálogo<a class="anchor" aria-label="anchor" href="#cat%C3%A1logo-0-1-0"></a></h3>
-<ul><li>
-<code><a href="../reference/listar_temas_solos.html">listar_temas_solos()</a></code> e <code><a href="../reference/listar_variaveis_solos.html">listar_variaveis_solos()</a></code>: os 8 eixos do MapBiomas com status honesto — <code>estavel</code> (tabela municipal), <code>raster_externo</code> (GeoTIFF/GEE/SoilData/CarbonData) e <code>beta</code>.</li>
-<li>
-<code><a href="../reference/listar_classes_solos.html">listar_classes_solos()</a></code>: legenda da Coleção 11 com nomes em português e explicação pensada para pesquisadores da saúde.</li>
-<li>
-<code><a href="../reference/verificar_fontes_solos.html">verificar_fontes_solos()</a></code>: testa o acesso a cada URL do catálogo.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="cálculo-do-percentual-0-1-0">Cálculo do percentual<a class="anchor" aria-label="anchor" href="#c%C3%A1lculo-do-percentual-0-1-0"></a></h3>
-<ul><li>
-<code><a href="../reference/calcular_percentual_municipal.html">calcular_percentual_municipal()</a></code>: <code>pct_area_municipio</code> sobre a área total do município (geobr, EPSG:5880, <code>area_km2 * 100</code>), <code>pct_dentro_tema</code> (participação na classe mãe) e auditoria soma das classes x malha.</li>
-<li>Tratamento explícito de município sem malha, área zero, <code>NA</code> e percentuais acima de 100%.</li>
-<li>
-<code><a href="../reference/area_municipal_solos.html">area_municipal_solos()</a></code>: área municipal de referência, com cache.</li>
-</ul></div>
-</div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

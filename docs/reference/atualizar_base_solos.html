@@ -15,7 +15,7 @@ nova); quando isso acontecer, use forcar = TRUE ou limpe o cache."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">solosR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,7 +92,8 @@ tabulares.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
-<dd><p>Mostra mensagens.</p></dd>
+<dd><p>Mostra o andamento por etapa (download em paralelo,
+leitura e padronização). <code>FALSE</code> silencia tudo.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -105,8 +106,10 @@ tabulares.</p></dd>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu">atualizar_base_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"desmatamento"</span>, <span class="st">"vegetacao_secundaria"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Usando tabela padronizada em cache: desmatamento</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Usando tabela padronizada em cache: vegetacao_secundaria</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [desmatamento, 1/2]: tabela padronizada já está no cache</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   (padronizado.rds; use sobrescrever = TRUE para baixar de novo)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [vegetacao_secundaria, 2/2]: tabela padronizada já está no cache</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   (padronizado.rds; use sobrescrever = TRUE para baixar de novo)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 0 × 6</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 6 variables: data_atualizacao &lt;dttm&gt;, fonte_id &lt;chr&gt;, url &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   arquivo &lt;chr&gt;, n_linhas &lt;int&gt;, origem &lt;chr&gt;</span></span>

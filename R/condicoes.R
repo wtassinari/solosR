@@ -23,6 +23,40 @@ info <- function(...) {
   invisible(NULL)
 }
 
+# Roda `codigo` respeitando o `verbose` da chamada: `verbose = FALSE` silencia
+# as mensagens de progresso mesmo com options(solosR.verbose = TRUE).
+# A opção é restaurada quando a função que chamou respeitar_verbose() sair.
+respeitar_verbose <- function(verbose) {
+  if (isFALSE(verbose) || isFALSE(getOption("solosR.verbose", TRUE))) {
+    old <- options(solosR.verbose = FALSE)
+    withr::defer(options(old), envir = parent.frame())
+  }
+  invisible(NULL)
+}
+
+# Versão que executa um bloco: com_verbose(verbose, { ... }).
+com_verbose <- function(verbose, codigo) {
+  respeitar_verbose(verbose)
+  codigo
+}
+
+# Mensagem de etapa ("Etapa 2/4 [fonte]: ..."), mostrada quando `verbose = TRUE`.
+etapa <- function(n, total, rotulo = NULL, ..., ativa = TRUE) {
+  if (!isTRUE(ativa)) return(invisible(NULL))
+  r <- if (is.null(rotulo)) "" else paste0(" [", rotulo, "]")
+  info(paste0("Etapa ", n, "/", total, r, ": ", paste0(...)))
+  invisible(NULL)
+}
+
+# Formata tamanho de arquivo.
+fmt_bytes <- function(x) {
+  if (is.na(x)) return("tamanho desconhecido")
+  if (x >= 1024^3) return(sprintf("%.1f GB", x / 1024^3))
+  if (x >= 1024^2) return(sprintf("%.1f MB", x / 1024^2))
+  if (x >= 1024) return(sprintf("%.0f KB", x / 1024))
+  paste0(x, " B")
+}
+
 # Indica que o dado existe, mas não como tabela municipal.
 info_nao_tabular <- function(f, ..., .envir = rlang::caller_env()) {
   cli::cli_inform(

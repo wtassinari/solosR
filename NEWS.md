@@ -1,58 +1,64 @@
-# solosR 0.1.1
+# solosR 0.1.2
 
-* `baixar_solos()` sem `arquivos =` não falha mais com "Arquivo não
-  encontrado: NA" (bug da 0.1.0).
-* Desmatamento, vegetação secundária, mineração, irrigação e ciclos de
-  cultivo (xlsx direto) são lidos corretamente, sem tratá-los como zip.
-* Superfície de água: escolhe o arquivo `MUNICIPALITIES` (e não o
-  `PRIORITY_MUNICIPALITIES`) dentro do zip.
-* `classe_pt` preenchida em todas as variáveis (mineração, fogo, água,
-  desmatamento).
-* README e site pkgdown com exemplos de Roraima, São Paulo, Minas Gerais e
-  Rio de Janeiro (fogo, desmatamento, água, mineração e um município).
-* Nova função `calcular_percentual_grupo()`: percentual do município de um
-  grupo de classes (ex.: remanescente florestal, vegetação nativa), para
-  qualquer município, UF e ano ou período, filtrando por `class_level_*`
-  ou pelos nomes em português (`coluna = "classe_pt"`).
-* `calcular_percentual_municipal()` aceita `periodo` e devolve `classe` e
-  `classe_pt` nas folhas.
-* Novos arquivos para o GitHub: CONTRIBUTING, código de conduta, modelos de
-  issue, workflow do pkgdown e guia de publicação.
+* **Percentual direto no `baixar_solos()`:** a tabela agora volta com
+  `area_ha` (igual a `valor_ha`), `area_total_ha` (malha do IBGE/geobr em
+  EPSG:5880) e `pct_area_municipio`, sem precisar chamar
+  `calcular_percentual_municipal()`. Use `percentual = FALSE` para desligar.
+* **Recorte por municípios:** novo argumento `municipio` (um ou vários
+  nomes, com ou sem acento/caixa) em `baixar_solos()`,
+  `calcular_percentual_municipal()` e `calcular_percentual_grupo()`.
+  `cod_municipio` aceita vetor; códigos e nomes podem ser combinados (união).
+  Nome parcial só é aceito se for inequívoco; nomes ausentes e ambíguos
+  geram avisos `solosR_municipio_ausente` e `solosR_municipio_ambiguo`.
+* **Verbose por etapa** (`Etapa 1/5 ... Etapa 5/5`, com fonte, aba,
+  tamanho e tempo do download, linhas antes/depois do recorte e
+  municípios) também em `calcular_percentual_municipal()` e
+  `calcular_percentual_grupo()`. `verbose = FALSE` silencia tudo.
+* **Velocidade:** download paralelo das tabelas (libcurl, até 4 conexões),
+  leitura em paralelo (`options(solosR.cores = N)`, Linux/macOS),
+  pré-recorte por UF/município antes da expansão largo -> longo (tabelas
+  de fogo de 1,6 a 2,5 milhões de linhas ficam em poucos segundos no
+  recorte de um estado) e cache da tabela padronizada **por recorte**
+  (`planilhas/<variável>/recortes/<hash>.rds`). Medição: 4 tabelas do Fogo
+  5.1 no RJ com 2 municípios, cache vazio, de ~5,3 min para ~1,6 min;
+  0,4 s na segunda chamada.
+* Correção: `calcular_percentual_municipal()` falhava com a área queimada
+  por cobertura (Fogo 5.1), que não tem colunas `class_level_*` ("'by' must
+  specify a uniquely valid column").
+* Correção: tabelas montadas à mão sem `tema`/`variavel` não são mais
+  descartadas na agregação.
+* Testes novos (recorte, verbose, percentual no `baixar_solos()`, cache por
+  recorte) com malha mock baseada nas áreas reais do geobr (EPSG:5880).
 
-# solosR 0.1.0
+# solosR 0.1.2
 
-Primeira versão.
+* **Percentual direto no `baixar_solos()`:** a tabela agora volta com
+  `area_ha` (igual a `valor_ha`), `area_total_ha` (malha do IBGE/geobr em
+  EPSG:5880) e `pct_area_municipio`, sem precisar chamar
+  `calcular_percentual_municipal()`. Use `percentual = FALSE` para desligar.
+* **Recorte por municípios:** novo argumento `municipio` (um ou vários
+  nomes, com ou sem acento/caixa) em `baixar_solos()`,
+  `calcular_percentual_municipal()` e `calcular_percentual_grupo()`.
+  `cod_municipio` aceita vetor; códigos e nomes podem ser combinados (união).
+  Nome parcial só é aceito se for inequívoco; nomes ausentes e ambíguos
+  geram avisos `solosR_municipio_ausente` e `solosR_municipio_ambiguo`.
+* **Verbose por etapa** (`Etapa 1/5 ... Etapa 5/5`, com fonte, aba,
+  tamanho e tempo do download, linhas antes/depois do recorte e
+  municípios) também em `calcular_percentual_municipal()` e
+  `calcular_percentual_grupo()`. `verbose = FALSE` silencia tudo.
+* **Velocidade:** download paralelo das tabelas (libcurl, até 4 conexões),
+  leitura em paralelo (`options(solosR.cores = N)`, Linux/macOS),
+  pré-recorte por UF/município antes da expansão largo -> longo (tabelas
+  de fogo de 1,6 a 2,5 milhões de linhas ficam em poucos segundos no
+  recorte de um estado) e cache da tabela padronizada **por recorte**
+  (`planilhas/<variável>/recortes/<hash>.rds`). Medição: 4 tabelas do Fogo
+  5.1 no RJ com 2 municípios, cache vazio, de ~5,3 min para ~1,6 min;
+  0,4 s na segunda chamada.
+* Correção: `calcular_percentual_municipal()` falhava com a área queimada
+  por cobertura (Fogo 5.1), que não tem colunas `class_level_*` ("'by' must
+  specify a uniquely valid column").
+* Correção: tabelas montadas à mão sem `tema`/`variavel` não são mais
+  descartadas na agregação.
+* Testes novos (recorte, verbose, percentual no `baixar_solos()`, cache por
+  recorte) com malha mock baseada nas áreas reais do geobr (EPSG:5880).
 
-## Download e padronização
-
-* `baixar_solos()` baixa, padroniza e filtra as estatísticas municipais
-  oficiais do MapBiomas (xlsx/xlsm, inclusive os arquivos do Google Drive e
-  os zips com um xlsm por recorte territorial). Funciona com xlsx direto
-  (desmatamento, vegetação secundária, mineração, irrigação) e com zips de
-  xlsm (fogo, água).
-* `atualizar_base_solos()`, `info_base_solos()` e `ultima_atualizacao_solos()`:
-  cache local em `tools::R_user_dir("solosR", "cache")` com índice
-  (`catalogo.csv`) e histórico (`atualizacoes.csv`).
-* Esquema canônico: `cod_municipio` (7 dígitos, com checagem de UF), `uf`,
-  `municipio`, `bioma`, `ano`, `valor_ha`, `classe_id`, `classe`,
-  `classe_pt` e `class_level_0..4` (+ `cod_class_level_0..4`).
-* `arquivos =` permite usar arquivos baixados manualmente quando o download
-  automático estiver bloqueado.
-
-## Catálogo
-
-* `listar_temas_solos()` e `listar_variaveis_solos()`: os 8 eixos do
-  MapBiomas com status honesto — `estavel` (tabela municipal), `raster_externo`
-  (GeoTIFF/GEE/SoilData/CarbonData) e `beta`.
-* `listar_classes_solos()`: legenda da Coleção 11 com nomes em português e
-  explicação pensada para pesquisadores da saúde.
-* `verificar_fontes_solos()`: testa o acesso a cada URL do catálogo.
-
-## Cálculo do percentual
-
-* `calcular_percentual_municipal()`: `pct_area_municipio` sobre a área total
-  do município (geobr, EPSG:5880, `area_km2 * 100`), `pct_dentro_tema`
-  (participação na classe mãe) e auditoria soma das classes x malha.
-* Tratamento explícito de município sem malha, área zero, `NA` e percentuais
-  acima de 100%.
-* `area_municipal_solos()`: área municipal de referência, com cache.

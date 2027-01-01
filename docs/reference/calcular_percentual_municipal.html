@@ -25,7 +25,7 @@ tema no município/ano.'><meta property="og:image" content="https://wtassinari.g
 
     <a class="navbar-brand me-2" href="../index.html">solosR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,6 +72,7 @@ tema no município/ano.</p>
 <span>  periodo <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  uf <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cod_municipio <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  municipio <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nivel <span class="op">=</span> <span class="fl">4L</span>,</span>
 <span>  por <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  area_ref <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"geobr"</span>, <span class="st">"fonte"</span><span class="op">)</span>,</span>
@@ -79,7 +80,8 @@ tema no município/ano.</p>
 <span>  tolerancia <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  auditar <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cache_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  usar_cache <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  usar_cache <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -106,7 +108,13 @@ Equivale a passar vários valores em <code>ano</code>.</p></dd>
 
 
 <dt id="arg-cod-municipio">cod_municipio<a class="anchor" aria-label="anchor" href="#arg-cod-municipio"></a></dt>
-<dd><p>Código(s) IBGE de 7 dígitos.</p></dd>
+<dd><p>Código(s) IBGE de 7 dígitos (um ou vários).</p></dd>
+
+
+<dt id="arg-municipio">municipio<a class="anchor" aria-label="anchor" href="#arg-municipio"></a></dt>
+<dd><p>Nome(s) do(s) município(s) (um ou vários), sem se importar
+com acentos e caixa; aceita também códigos de 7 dígitos. Vale a união
+com <code>cod_municipio</code>. Nomes não encontrados geram aviso.</p></dd>
 
 
 <dt id="arg-nivel">nivel<a class="anchor" aria-label="anchor" href="#arg-nivel"></a></dt>
@@ -179,6 +187,12 @@ costeiros a diferença é maior).</p></li>
 <span class="r-in"><span>                      arquivos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"rj_cobertura_30m_col11.xlsx"</span>,</span></span>
 <span class="r-in"><span>                                             package <span class="op">=</span> <span class="st">"solosR"</span><span class="op">)</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pct</span> <span class="op">&lt;-</span> <span class="fu">calcular_percentual_municipal</span><span class="op">(</span><span class="va">dados</span>, ano <span class="op">=</span> <span class="fl">2020</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, nivel <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 1/4: conferindo os dados (6.558 linhas)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/4: aplicando o recorte: 92 município(s), ano(s) 2020-2020</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/4: obtendo a área total do município (geobr, malha 2020, EPSG:5880)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 4/4: calculando percentuais e auditoria da soma</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Auditoria da soma das classes x malha: 497 ok, 86 divergente(s) (tolerância</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   2%)</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">pct</span>, <span class="va">pct_area_municipio</span> <span class="op">&gt;</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 237 × 19</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    tema      variavel fonte_id cod_municipio municipio uf      ano class_level_0</span>

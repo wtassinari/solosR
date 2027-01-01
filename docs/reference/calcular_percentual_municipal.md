@@ -21,6 +21,7 @@ calcular_percentual_municipal(
   periodo = NULL,
   uf = NULL,
   cod_municipio = NULL,
+  municipio = NULL,
   nivel = 4L,
   por = NULL,
   area_ref = c("geobr", "fonte"),
@@ -28,7 +29,8 @@ calcular_percentual_municipal(
   tolerancia = 2,
   auditar = TRUE,
   cache_dir = NULL,
-  usar_cache = TRUE
+  usar_cache = TRUE,
+  verbose = TRUE
 )
 ```
 
@@ -55,7 +57,13 @@ calcular_percentual_municipal(
 
 - cod_municipio:
 
-  Código(s) IBGE de 7 dígitos.
+  Código(s) IBGE de 7 dígitos (um ou vários).
+
+- municipio:
+
+  Nome(s) do(s) município(s) (um ou vários), sem se importar com acentos
+  e caixa; aceita também códigos de 7 dígitos. Vale a união com
+  `cod_municipio`. Nomes não encontrados geram aviso.
 
 - nivel:
 
@@ -131,6 +139,12 @@ dados <- baixar_solos(fonte = "cobertura_30m", uf = "RJ", periodo = 2015:2020,
                       arquivos = system.file("extdata", "rj_cobertura_30m_col11.xlsx",
                                              package = "solosR"), verbose = FALSE)
 pct <- calcular_percentual_municipal(dados, ano = 2020, uf = "RJ", nivel = 1)
+#> ℹ Etapa 1/4: conferindo os dados (6.558 linhas)
+#> ℹ Etapa 2/4: aplicando o recorte: 92 município(s), ano(s) 2020-2020
+#> ℹ Etapa 3/4: obtendo a área total do município (geobr, malha 2020, EPSG:5880)
+#> ℹ Etapa 4/4: calculando percentuais e auditoria da soma
+#> ℹ Auditoria da soma das classes x malha: 497 ok, 86 divergente(s) (tolerância
+#>   2%)
 subset(pct, pct_area_municipio > 5)
 #> # A tibble: 237 × 19
 #>    tema      variavel fonte_id cod_municipio municipio uf      ano class_level_0
