@@ -42,10 +42,11 @@ reference:
   - listar_classes_solos
 
 - title: Percentual sobre a área do município
-  desc: Cálculo do percentual municipal (EPSG:5880) e área de referência.
+  desc: Cálculo do percentual municipal (EPSG:5880), resumo em uma linha por município e área de referência.
   contents:
   - calcular_percentual_municipal
   - calcular_percentual_grupo
+  - resumir_solos
   - area_municipal_solos
 
 - title: Dados

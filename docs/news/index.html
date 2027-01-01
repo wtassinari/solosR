@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">solosR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,15 @@
       <small>Source: <a href="https://github.com/wtassinari/solosR/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.3" id="solosr-013">solosR 0.1.3<a class="anchor" aria-label="anchor" href="#solosr-013"></a></h2>
+<ul><li>
+<strong><code>nivel</code> em <code><a href="../reference/baixar_solos.html">baixar_solos()</a></code>:</strong> agrega as classes da hierarquia (<code>class_level_0</code>..<code>class_level_4</code>) ou <code>"total"</code> (uma linha por município) já na tabela devolvida, com <code>n_classes</code>.</li>
+<li>
+<strong><code><a href="../reference/resumir_solos.html">resumir_solos()</a></code>:</strong> soma as classes e devolve uma linha por município (e ano) com <code>area_total_ha</code>, <code>area_classes_ha</code>, <code>pct_area_classes</code>, <code>area_restante_ha</code>, <code>pct_area_restante</code>, <code>n_classes</code>, <code>n_classes_total</code>, <code>auditoria</code> e <code>situacao</code>. Aceita <code>ano</code>/<code>periodo</code>, recorte por <code>municipio</code>/<code>cod_municipio</code>/<code>uf</code> e <code>ano_malha</code>.</li>
+<li>README: seção “Por que a tabela do RJ em 2020 tem 1.093 linhas e não 92?” (uma linha por município e classe, hierarquia de 4 níveis).</li>
+<li>Testes para <code><a href="../reference/resumir_solos.html">resumir_solos()</a></code> (soma, percentuais, NA/zero, &gt;100%).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.2" id="solosr-012">solosR 0.1.2<a class="anchor" aria-label="anchor" href="#solosr-012"></a></h2>
 <ul><li>

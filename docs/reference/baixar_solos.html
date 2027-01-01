@@ -19,7 +19,7 @@ informa a rota de acesso ou gera erro orientativo
 
     <a class="navbar-brand me-2" href="../index.html">solosR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,6 +73,7 @@ informa a rota de acesso ou gera erro orientativo
 <span>  arquivos <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nao_tabular <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"aviso"</span>, <span class="st">"erro"</span><span class="op">)</span>,</span>
 <span>  percentual <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  nivel <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cache_dir <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -163,6 +164,19 @@ pronta, sem precisar chamar <code><a href="calcular_percentual_municipal.html">c
 <code>FALSE</code>, volta só <code>valor_ha</code>.</p></dd>
 
 
+<dt id="arg-nivel">nivel<a class="anchor" aria-label="anchor" href="#arg-nivel"></a></dt>
+<dd><p>Agrega as classes da hierarquia do MapBiomas em um nível
+(<code>0</code> a <code>4</code>, colunas <code>class_level_0</code>..<code>class_level_4</code>) ou <code>"total"</code>:</p><ul><li><p><code>NULL</code> (padrão): tabela original, uma linha por classe mais fina;</p></li>
+<li><p><code>0</code> a <code>4</code>: uma linha por município, ano e classe do nível, com
+<code>valor_ha</code> somando todas as classes mais finas daquele grupo (ex.:
+<code>nivel = 1</code> devolve Forest, Farming, Water... com o total de cada um)
+e <code>n_classes</code> (quantas classes finas foram somadas);</p></li>
+<li><p><code>"total"</code>: uma linha por município e ano, com todas as classes
+somadas (<code>classe = "Total"</code>). Para o RJ, 92 linhas.</p></li>
+</ul><p>Variáveis sem hierarquia (ex.: fogo por classe) devolvem um aviso e a
+tabela sem agregar. Funciona junto com <code>percentual = TRUE</code>.</p></dd>
+
+
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Mostra o andamento por etapa (preparo, download/cache,
 leitura e padronização, filtro do recorte), com tamanho e tempo do
@@ -177,7 +191,8 @@ download. <code>FALSE</code> silencia tudo.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>tibble</code> com <code>fonte_id</code>, <code>tema</code>, <code>variavel</code>, <code>colecao</code>,
 <code>cod_municipio</code>, <code>municipio</code>, <code>uf</code>, <code>nome_uf</code>, <code>bioma</code>, <code>ano</code>,
-<code>valor_ha</code>, <code>area_ha</code>, <code>classe_id</code>, <code>classe</code>, <code>classe_pt</code>, as colunas de
+<code>valor_ha</code>, <code>area_ha</code>, <code>classe_id</code>, <code>classe</code>, <code>classe_pt</code>, <code>n_classes</code>
+(só com <code>nivel</code>), as colunas de
 classe e, com <code>percentual = TRUE</code>, <code>area_total_ha</code> e
 <code>pct_area_municipio</code> no fim.</p>
     </div>
@@ -204,7 +219,87 @@ classe e, com <code>percentual = TRUE</code>, <code>area_total_ha</code> e
 <span class="r-out co"><span class="r-pr">#&gt;</span> [25] "cod_class_level_0"  "cod_class_level_1"  "cod_class_level_2" </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [28] "cod_class_level_3"  "cod_class_level_4"  "area_total_ha"     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [31] "pct_area_municipio"</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Uma linha por município (92 no RJ), com todas as classes somadas</span></span></span>
+<span class="r-in"><span><span class="va">rj_total</span> <span class="op">&lt;-</span> <span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span></span>
+<span class="r-in"><span>                         arquivos <span class="op">=</span> <span class="va">arq</span>, nivel <span class="op">=</span> <span class="st">"total"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span><span style="color: #BBBB00;">!</span> Há linhas com pct_area_municipio &gt; 100% (9). Isso pode indicar uma tabela que</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   não soma categorias exclusivas (ex.: classes em níveis diferentes), ou ser só</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   diferença entre a malha do geobr e a área considerada pelo MapBiomas (comum</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   em municípios litorâneos, poucos % a mais). Veja `classe` e a auditoria de</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   calcular_percentual_municipal().</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">rj_total</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 92</span>
+<span class="r-in"><span><span class="va">rj_total</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"municipio"</span>, <span class="st">"n_classes"</span>, <span class="st">"valor_ha"</span>, <span class="st">"area_total_ha"</span>,</span></span>
+<span class="r-in"><span>             <span class="st">"pct_area_municipio"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 92 × 5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    municipio          n_classes valor_ha area_total_ha pct_area_municipio</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Angra dos Reis            15   <span style="text-decoration: underline;">80</span>867.        <span style="text-decoration: underline;">83</span>383.               97.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Aperibé                    9    <span style="text-decoration: underline;">9</span>454.         <span style="text-decoration: underline;">9</span>638.               98.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> Araruama                  13   <span style="text-decoration: underline;">63</span>827.        <span style="text-decoration: underline;">64</span>967.               98.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> Areal                      9   <span style="text-decoration: underline;">11</span>073.        <span style="text-decoration: underline;">11</span>239.               98.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> Armação dos Búzios        10    <span style="text-decoration: underline;">6</span>963.         <span style="text-decoration: underline;">7</span>219.               96.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> Arraial do Cabo           10   <span style="text-decoration: underline;">15</span>105.        <span style="text-decoration: underline;">16</span>379.               92.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> Barra Mansa               12   <span style="text-decoration: underline;">54</span>714.        <span style="text-decoration: underline;">55</span>370.               98.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> Barra do Piraí            12   <span style="text-decoration: underline;">58</span>460.        <span style="text-decoration: underline;">58</span>705.               99.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> Belford Roxo               7    <span style="text-decoration: underline;">7</span>898.         <span style="text-decoration: underline;">7</span>904.               99.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> Bom Jardim                10   <span style="text-decoration: underline;">38</span>243.        <span style="text-decoration: underline;">39</span>168.               97.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 82 more rows</span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Por grupo (Forest, Farming, Water...), uma linha por município e grupo</span></span></span>
+<span class="r-in"><span><span class="va">rj_grupo</span> <span class="op">&lt;-</span> <span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span></span>
+<span class="r-in"><span>                         arquivos <span class="op">=</span> <span class="va">arq</span>, nivel <span class="op">=</span> <span class="fl">1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">rj_grupo</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"municipio"</span>, <span class="st">"class_level_1"</span>, <span class="st">"valor_ha"</span>,</span></span>
+<span class="r-in"><span>                  <span class="st">"pct_area_municipio"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10 × 4</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    municipio      class_level_1                     valor_ha pct_area_municipio</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Angra dos Reis Farming                              <span style="text-decoration: underline;">6</span>208.              7.44 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Angra dos Reis Forest                              <span style="text-decoration: underline;">71</span>066.             85.2  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> Angra dos Reis Herbaceous and Shrubby Vegetation     594.              0.713</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> Angra dos Reis Non vegetated area                   <span style="text-decoration: underline;">2</span>528.              3.03 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> Angra dos Reis Water                                 472.              0.567</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> Aperibé        Farming                              <span style="text-decoration: underline;">8</span>135.             84.4  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> Aperibé        Forest                                504.              5.22 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> Aperibé        Herbaceous and Shrubby Vegetation     279.              2.89 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> Aperibé        Non vegetated area                    214.              2.22 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> Aperibé        Water                                 323.              3.35 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Um município, todos os grupos (Paraty, 2020)</span></span></span>
+<span class="r-in"><span><span class="va">paraty</span> <span class="op">&lt;-</span> <span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>,</span></span>
+<span class="r-in"><span>                       municipio <span class="op">=</span> <span class="st">"Paraty"</span>, arquivos <span class="op">=</span> <span class="va">arq</span>, nivel <span class="op">=</span> <span class="fl">1</span>,</span></span>
+<span class="r-in"><span>                       verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">paraty</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"classe"</span>, <span class="st">"valor_ha"</span>, <span class="st">"pct_area_municipio"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 5 × 3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   classe                            valor_ha pct_area_municipio</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Farming                              <span style="text-decoration: underline;">6</span>323.              6.76 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> Forest                              <span style="text-decoration: underline;">83</span>905.             89.7  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> Herbaceous and Shrubby Vegetation     922.              0.986</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> Non vegetated area                    689.              0.737</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> Water                                 426.              0.456</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Níveis 0 (Natural/Antropic) e 2 (Formação Florestal, Pastagem...)</span></span></span>
+<span class="r-in"><span><span class="va">resumir_nivel</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>,</span></span>
+<span class="r-in"><span>                             uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span>, arquivos <span class="op">=</span> <span class="va">arq</span>,</span></span>
+<span class="r-in"><span>                             nivel <span class="op">=</span> <span class="va">n</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span>, <span class="va">resumir_nivel</span>, <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  275  459 1051 1056 1093</span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># Multi-ano: área de floresta por município, 2015 a 2020</span></span></span>
+<span class="r-in"><span><span class="va">floresta</span> <span class="op">&lt;-</span> <span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>,</span></span>
+<span class="r-in"><span>                         periodo <span class="op">=</span> <span class="fl">2015</span><span class="op">:</span><span class="fl">2020</span>, nivel <span class="op">=</span> <span class="fl">1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">floresta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">floresta</span>, <span class="va">classe</span> <span class="op">==</span> <span class="st">"Forest"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">pct_area_municipio</span> <span class="op">~</span> <span class="va">ano</span>, <span class="va">floresta</span>, <span class="va">mean</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    ano pct_area_municipio</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2015           28.92543</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2016           29.05922</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2017           29.11689</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 2018           29.17447</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 2019           29.27996</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 2020           29.32060</span>
 <span class="r-in"><span><span class="co"># Download oficial (78 MB, cacheado), com verbose por etapa</span></span></span>
 <span class="r-in"><span><span class="va">rj2020</span> <span class="op">&lt;-</span> <span class="fu">baixar_solos</span><span class="op">(</span>variavel <span class="op">=</span> <span class="st">"cobertura_30m"</span>, uf <span class="op">=</span> <span class="st">"RJ"</span>, ano <span class="op">=</span> <span class="fl">2020</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 1/5: preparando o pedido: variável(is), anos, UF e municípios</span>
@@ -212,13 +307,8 @@ classe e, com <code>percentual = TRUE</code>, <code>area_total_ha</code> e
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> UF: RJ</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fonte(s) a processar: cobertura_30m</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Cache: /home/ubuntu/.cache/R/solosR (usar_cache = TRUE)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [cobertura_30m]: obtendo o arquivo oficial do MapBiomas (download</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   ou cache)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Arquivo no cache: cobertura_30m_drive.bin (74.7 MB)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: lendo a aba “COVERAGE_11” e padronizando código,</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   ano e classes</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: padronizado em 13,6 s: 44.813 linhas, 92</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), anos 1985-2025</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [cobertura_30m]: tabela padronizada já está no cache</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   (recorte_1e9cbfbd9626.rds; use sobrescrever = TRUE para baixar de novo)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 4/5 [cobertura_30m]: aplicando o recorte: 44.813 -&gt; 1.093 linhas, 92</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), ano(s) 2020-2020</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 5/5: somando a área total do município (IBGE/geobr, EPSG:5880) para</span>
@@ -233,13 +323,8 @@ classe e, com <code>percentual = TRUE</code>, <code>area_total_ha</code> e
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Municípios pedidos: 3 (Paraty, ANGRA DOS REIS)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fonte(s) a processar: cobertura_30m</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Cache: /home/ubuntu/.cache/R/solosR (usar_cache = TRUE)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [cobertura_30m]: obtendo o arquivo oficial do MapBiomas (download</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   ou cache)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Arquivo no cache: cobertura_30m_drive.bin (74.7 MB)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: lendo a aba “COVERAGE_11” e padronizando código,</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   ano e classes</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 3/5 [cobertura_30m]: padronizado em 10,3 s: 44.813 linhas, 92</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), anos 1985-2025</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 2/5 [cobertura_30m]: tabela padronizada já está no cache</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   (recorte_cdf2cf6d365c.rds; use sobrescrever = TRUE para baixar de novo)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 4/5 [cobertura_30m]: aplicando o recorte: 44.813 -&gt; 43 linhas, 3</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   município(s), ano(s) 2020-2020</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Etapa 5/5: somando a área total do município (IBGE/geobr, EPSG:5880) para</span>

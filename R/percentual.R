@@ -52,6 +52,7 @@
 #'   municipal.
 #' @param cache_dir Diretório de cache (malha do geobr).
 #' @param usar_cache Usa a malha salva em cache.
+#' @param verbose Mostra as etapas (Etapa 1/4 ... 4/4); `FALSE` silencia.
 #' @return `tibble` com `tema`, `variavel`, `fonte_id`, `cod_municipio`,
 #'   `municipio`, `uf`, `ano`, colunas de classe, `area_ha`,
 #'   `area_total_ha`, `pct_area_municipio`, `area_pai_ha`,
@@ -101,7 +102,7 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
   }
 
   etapa(2, 4, NULL, "aplicando o recorte: ", fmt_num(length(unique(d$cod_municipio)), 0),
-        " município(s), ano(s) ", paste(range(d$ano), collapse = "-"))
+        " munic\u00edpio(s), ano(s) ", paste(range(d$ano), collapse = "-"))
   nv_todos <- niveis_disponiveis(d)
   nv <- nv_todos[as.integer(sub(".*_", "", nv_todos)) <= nivel]
   chave_classe <- if (length(nv)) nv else "classe"
@@ -122,7 +123,7 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
   if (area_ref == "geobr") {
     # ano da malha: o informado; senão o ano do dado (quando único)
     am <- ano_malha %||% if (length(ano) == 1L) ano else NULL
-    etapa(3, 4, NULL, "obtendo a área total do município (geobr",
+    etapa(3, 4, NULL, "obtendo a \u00e1rea total do munic\u00edpio (geobr",
           if (is.null(am)) "" else paste0(", malha ", am), ", EPSG:5880)")
     area <- area_dos_codigos(unique(agg$cod_municipio), dados = d, ano_malha = am,
                              cache_dir = cache_dir, usar_cache = usar_cache)
@@ -132,7 +133,7 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
       agg$area_geobr_ha <- NULL
     }
   } else {
-    etapa(3, 4, NULL, "somando a área das classes como denominador (area_ref = \"fonte\")")
+    etapa(3, 4, NULL, "somando a \u00e1rea das classes como denominador (area_ref = \"fonte\")")
     tot <- agregar_soma(transform(d, .todas = "total"),
                         unique(c("cod_municipio", "ano", "tema", "variavel", ".todas")))
     names(tot)[names(tot) == "area_ha"] <- "area_total_ha"
@@ -178,7 +179,7 @@ calcular_percentual_municipal <- function(dados, ano = NULL, periodo = NULL,
   if (isTRUE(auditar) && "auditoria" %in% names(agg)) {
     info("Auditoria da soma das classes x malha: ",
          sum(agg$auditoria == "ok", na.rm = TRUE), " ok, ",
-         sum(agg$auditoria == "divergente", na.rm = TRUE), " divergente(s) (tolerância ",
+         sum(agg$auditoria == "divergente", na.rm = TRUE), " divergente(s) (toler\u00e2ncia ",
          tolerancia, "%)")
   }
 

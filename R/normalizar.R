@@ -194,7 +194,7 @@ resolver_recorte <- function(cod_municipio = NULL, municipio = NULL, uf = NULL) 
   if (!is.null(municipio)) {
     municipio <- as.character(municipio)
     if (!length(municipio) || anyNA(municipio) || any(!nzchar(trimws(municipio)))) {
-      erro("solosR_arg", "`municipio` tem valor vazio ou NA. Passe nomes (\"Paraty\") ou códigos (\"3303807\").")
+      erro("solosR_arg", "`municipio` tem valor vazio ou NA. Passe nomes (\"Paraty\") ou c\u00f3digos (\"3303807\").")
     }
     num <- grepl("^\\s*\\d{7}\\s*$", municipio)
     if (any(num)) {

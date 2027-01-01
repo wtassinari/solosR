@@ -20,6 +20,7 @@ baixar_solos(
   arquivos = NULL,
   nao_tabular = c("aviso", "erro"),
   percentual = TRUE,
+  nivel = NULL,
   verbose = TRUE,
   cache_dir = NULL
 )
@@ -76,6 +77,21 @@ do IBGE/geobr em EPSG:5880) e \code{pct_area_municipio} (100 * \code{area_ha} /
 pronta, sem precisar chamar \code{\link[=calcular_percentual_municipal]{calcular_percentual_municipal()}}. Com
 \code{FALSE}, volta só \code{valor_ha}.}
 
+\item{nivel}{Agrega as classes da hierarquia do MapBiomas em um nível
+(\code{0} a \code{4}, colunas \code{class_level_0}..\code{class_level_4}) ou \code{"total"}:
+\itemize{
+\item \code{NULL} (padrão): tabela original, uma linha por classe mais fina;
+\item \code{0} a \code{4}: uma linha por município, ano e classe do nível, com
+\code{valor_ha} somando todas as classes mais finas daquele grupo (ex.:
+\code{nivel = 1} devolve Forest, Farming, Water... com o total de cada um)
+e \code{n_classes} (quantas classes finas foram somadas);
+\item \code{"total"}: uma linha por município e ano, com todas as classes
+somadas (\code{classe = "Total"}). Para o RJ, 92 linhas.
+}
+
+Variáveis sem hierarquia (ex.: fogo por classe) devolvem um aviso e a
+tabela sem agregar. Funciona junto com \code{percentual = TRUE}.}
+
 \item{verbose}{Mostra o andamento por etapa (preparo, download/cache,
 leitura e padronização, filtro do recorte), com tamanho e tempo do
 download. \code{FALSE} silencia tudo.}
@@ -85,7 +101,8 @@ download. \code{FALSE} silencia tudo.}
 \value{
 \code{tibble} com \code{fonte_id}, \code{tema}, \code{variavel}, \code{colecao},
 \code{cod_municipio}, \code{municipio}, \code{uf}, \code{nome_uf}, \code{bioma}, \code{ano},
-\code{valor_ha}, \code{area_ha}, \code{classe_id}, \code{classe}, \code{classe_pt}, as colunas de
+\code{valor_ha}, \code{area_ha}, \code{classe_id}, \code{classe}, \code{classe_pt}, \code{n_classes}
+(só com \code{nivel}), as colunas de
 classe e, com \code{percentual = TRUE}, \code{area_total_ha} e
 \code{pct_area_municipio} no fim.
 }
@@ -104,7 +121,38 @@ arq <- system.file("extdata", "rj_cobertura_30m_col11.xlsx", package = "solosR")
 rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
                    arquivos = arq, verbose = FALSE)
 names(rj)
+
+# Uma linha por município (92 no RJ), com todas as classes somadas
+rj_total <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                         arquivos = arq, nivel = "total", verbose = FALSE)
+nrow(rj_total)
+rj_total[, c("municipio", "n_classes", "valor_ha", "area_total_ha",
+             "pct_area_municipio")]
+
+# Por grupo (Forest, Farming, Water...), uma linha por município e grupo
+rj_grupo <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                         arquivos = arq, nivel = 1, verbose = FALSE)
+head(rj_grupo[, c("municipio", "class_level_1", "valor_ha",
+                  "pct_area_municipio")], 10)
+
+# Um município, todos os grupos (Paraty, 2020)
+paraty <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                       municipio = "Paraty", arquivos = arq, nivel = 1,
+                       verbose = FALSE)
+paraty[, c("classe", "valor_ha", "pct_area_municipio")]
+
+# Níveis 0 (Natural/Antropic) e 2 (Formação Florestal, Pastagem...)
+resumir_nivel <- function(n) nrow(baixar_solos(variavel = "cobertura_30m",
+                             uf = "RJ", ano = 2020, arquivos = arq,
+                             nivel = n, verbose = FALSE))
+vapply(c(0, 1, 2, 3, 4), resumir_nivel, integer(1))
+
 \donttest{
+# Multi-ano: área de floresta por município, 2015 a 2020
+floresta <- baixar_solos(variavel = "cobertura_30m", uf = "RJ",
+                         periodo = 2015:2020, nivel = 1, verbose = FALSE)
+floresta <- subset(floresta, classe == "Forest")
+aggregate(pct_area_municipio ~ ano, floresta, mean)
 # Download oficial (78 MB, cacheado), com verbose por etapa
 rj2020 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
 # Um ou vários municípios, por nome e/ou código

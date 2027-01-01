@@ -30,5 +30,5 @@ Invisivelmente `TRUE`.
 
 ``` r
 limpar_cache_solos(tempfile("cache_solosR"), confirmar = FALSE)
-#> ℹ Cache apagado: /tmp/RtmpmlJHJu/cache_solosRe0937d5b187f
+#> ℹ Cache apagado: /tmp/RtmpnsgKVc/cache_solosR10ad34d382256
 ```

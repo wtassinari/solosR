@@ -59,6 +59,8 @@ municipal.}
 \item{cache_dir}{Diretório de cache (malha do geobr).}
 
 \item{usar_cache}{Usa a malha salva em cache.}
+
+\item{verbose}{Mostra as etapas (Etapa 1/4 ... 4/4); \code{FALSE} silencia.}
 }
 \value{
 \code{tibble} com \code{tema}, \code{variavel}, \code{fonte_id}, \code{cod_municipio},

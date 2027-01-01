@@ -1,3 +1,17 @@
+# solosR 0.1.3
+
+* **`nivel` em `baixar_solos()`:** agrega as classes da hierarquia
+  (`class_level_0`..`class_level_4`) ou `"total"` (uma linha por
+  município) já na tabela devolvida, com `n_classes`.
+* **`resumir_solos()`:** soma as classes e devolve uma linha por município
+  (e ano) com `area_total_ha`, `area_classes_ha`, `pct_area_classes`,
+  `area_restante_ha`, `pct_area_restante`, `n_classes`, `n_classes_total`,
+  `auditoria` e `situacao`. Aceita `ano`/`periodo`, recorte por
+  `municipio`/`cod_municipio`/`uf` e `ano_malha`.
+* README: seção "Por que a tabela do RJ em 2020 tem 1.093 linhas e não
+  92?" (uma linha por município e classe, hierarquia de 4 níveis).
+* Testes para `resumir_solos()` (soma, percentuais, NA/zero, >100%).
+
 # solosR 0.1.2
 
 * **Percentual direto no `baixar_solos()`:** a tabela agora volta com

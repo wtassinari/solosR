@@ -25,12 +25,16 @@ classes.
 
 ## Percentual sobre a área do município
 
-Cálculo do percentual municipal (EPSG:5880) e área de referência.
+Cálculo do percentual municipal (EPSG:5880), resumo em uma linha por
+município e área de referência.
 
 - [`calcular_percentual_municipal()`](https://wtassinari.github.io/solosR/reference/calcular_percentual_municipal.md)
   : Percentual municipal das classes do MapBiomas
 - [`calcular_percentual_grupo()`](https://wtassinari.github.io/solosR/reference/calcular_percentual_grupo.md)
   : Percentual do município de um grupo de classes
+- [`resumir_solos()`](https://wtassinari.github.io/solosR/reference/resumir_solos.md)
+  : Resumo municipal em uma linha (área mapeada, área total e
+  percentual)
 - [`area_municipal_solos()`](https://wtassinari.github.io/solosR/reference/area_municipal_solos.md)
   : Área total do município em hectares (EPSG:5880)
 

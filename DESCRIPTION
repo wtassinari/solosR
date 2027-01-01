@@ -1,6 +1,6 @@
 Package: solosR
 Title: Municipal Land Cover and Environmental Data from MapBiomas for Brazil
-Version: 0.1.2
+Version: 0.1.3
 Authors@R: c(
     person("Wagner", "Tassinari",
            email = "wagner.tassinari@ufrrj.br",

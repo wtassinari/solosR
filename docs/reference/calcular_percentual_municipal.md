@@ -102,6 +102,10 @@ calcular_percentual_municipal(
 
   Usa a malha salva em cache.
 
+- verbose:
+
+  Mostra as etapas (Etapa 1/4 ... 4/4); `FALSE` silencia.
+
 ## Value
 
 `tibble` com `tema`, `variavel`, `fonte_id`, `cod_municipio`,

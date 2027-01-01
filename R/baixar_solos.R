@@ -114,13 +114,27 @@ listar_variaveis_solos <- function(tema = NULL, status = NULL,
 #'   `area_total_ha`). Assim, `baixar_solos(...)` já entrega a tabela
 #'   pronta, sem precisar chamar [calcular_percentual_municipal()]. Com
 #'   `FALSE`, volta só `valor_ha`.
+#' @param nivel Agrega as classes da hierarquia do MapBiomas em um nível
+#'   (`0` a `4`, colunas `class_level_0`..`class_level_4`) ou `"total"`:
+#'
+#'   * `NULL` (padrão): tabela original, uma linha por classe mais fina;
+#'   * `0` a `4`: uma linha por município, ano e classe do nível, com
+#'     `valor_ha` somando todas as classes mais finas daquele grupo (ex.:
+#'     `nivel = 1` devolve Forest, Farming, Water... com o total de cada um)
+#'     e `n_classes` (quantas classes finas foram somadas);
+#'   * `"total"`: uma linha por município e ano, com todas as classes
+#'     somadas (`classe = "Total"`). Para o RJ, 92 linhas.
+#'
+#'   Variáveis sem hierarquia (ex.: fogo por classe) devolvem um aviso e a
+#'   tabela sem agregar. Funciona junto com `percentual = TRUE`.
 #' @param verbose Mostra o andamento por etapa (preparo, download/cache,
 #'   leitura e padronização, filtro do recorte), com tamanho e tempo do
 #'   download. `FALSE` silencia tudo.
 #' @param cache_dir Diretório de cache.
 #' @return `tibble` com `fonte_id`, `tema`, `variavel`, `colecao`,
 #'   `cod_municipio`, `municipio`, `uf`, `nome_uf`, `bioma`, `ano`,
-#'   `valor_ha`, `area_ha`, `classe_id`, `classe`, `classe_pt`, as colunas de
+#'   `valor_ha`, `area_ha`, `classe_id`, `classe`, `classe_pt`, `n_classes`
+#'   (só com `nivel`), as colunas de
 #'   classe e, com `percentual = TRUE`, `area_total_ha` e
 #'   `pct_area_municipio` no fim.
 #' @seealso [calcular_percentual_municipal()], [atualizar_base_solos()].
@@ -131,7 +145,38 @@ listar_variaveis_solos <- function(tema = NULL, status = NULL,
 #' rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
 #'                    arquivos = arq, verbose = FALSE)
 #' names(rj)
+#'
+#' # Uma linha por município (92 no RJ), com todas as classes somadas
+#' rj_total <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+#'                          arquivos = arq, nivel = "total", verbose = FALSE)
+#' nrow(rj_total)
+#' rj_total[, c("municipio", "n_classes", "valor_ha", "area_total_ha",
+#'              "pct_area_municipio")]
+#'
+#' # Por grupo (Forest, Farming, Water...), uma linha por município e grupo
+#' rj_grupo <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+#'                          arquivos = arq, nivel = 1, verbose = FALSE)
+#' head(rj_grupo[, c("municipio", "class_level_1", "valor_ha",
+#'                   "pct_area_municipio")], 10)
+#'
+#' # Um município, todos os grupos (Paraty, 2020)
+#' paraty <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+#'                        municipio = "Paraty", arquivos = arq, nivel = 1,
+#'                        verbose = FALSE)
+#' paraty[, c("classe", "valor_ha", "pct_area_municipio")]
+#'
+#' # Níveis 0 (Natural/Antropic) e 2 (Formação Florestal, Pastagem...)
+#' resumir_nivel <- function(n) nrow(baixar_solos(variavel = "cobertura_30m",
+#'                              uf = "RJ", ano = 2020, arquivos = arq,
+#'                              nivel = n, verbose = FALSE))
+#' vapply(c(0, 1, 2, 3, 4), resumir_nivel, integer(1))
+#'
 #' \donttest{
+#' # Multi-ano: área de floresta por município, 2015 a 2020
+#' floresta <- baixar_solos(variavel = "cobertura_30m", uf = "RJ",
+#'                          periodo = 2015:2020, nivel = 1, verbose = FALSE)
+#' floresta <- subset(floresta, classe == "Forest")
+#' aggregate(pct_area_municipio ~ ano, floresta, mean)
 #' # Download oficial (78 MB, cacheado), com verbose por etapa
 #' rj2020 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
 #' # Um ou vários municípios, por nome e/ou código
@@ -144,7 +189,8 @@ baixar_solos <- function(variavel = NULL, tema = NULL, fonte = NULL,
                          formato = c("tibble", "sf", "arrow"),
                          srid = 4674L, usar_cache = TRUE, sobrescrever = FALSE,
                          arquivos = NULL, nao_tabular = c("aviso", "erro"),
-                         percentual = TRUE, verbose = TRUE, cache_dir = NULL) {
+                         percentual = TRUE, nivel = NULL, verbose = TRUE,
+                         cache_dir = NULL) {
   formato <- match.arg(formato)
   nao_tabular <- match.arg(nao_tabular)
   fonte_arg <- fonte %||% variavel
@@ -216,6 +262,21 @@ baixar_solos <- function(variavel = NULL, tema = NULL, fonte = NULL,
   out <- do.call(rbind, lista)
   rownames(out) <- NULL
   out <- tibble::as_tibble(out)
+  nv <- resolver_nivel(nivel)
+  if (!is.null(nv) && nrow(out)) {
+    n0 <- nrow(out)
+    out <- tibble::as_tibble(agregar_nivel(out, nv))
+    if (isTRUE(verbose)) {
+      if (nv == 5L) {
+        info("Soma de todas as classes por munic\u00edpio: ", fmt_num(n0, 0), " -> ",
+             fmt_num(nrow(out), 0), " linha(s), 1 por munic\u00edpio e ano")
+      } else {
+        info("Agrupado em `class_level_", nv, "`: ", fmt_num(n0, 0), " -> ",
+             fmt_num(nrow(out), 0), " linha(s), ", fmt_num(length(unique(out$classe)), 0),
+             " classe(s) no n\u00edvel")
+      }
+    }
+  }
   if (isTRUE(percentual) && nrow(out)) {
     out <- adicionar_percentual(out, cache_dir = cache_dir, usar_cache = usar_cache,
                                 verbose = verbose)
@@ -445,7 +506,7 @@ catalogo_vazio <- function() {
 # a cada linha, por município. Divisão por zero/NA vira NA, não erro.
 adicionar_percentual <- function(out, cache_dir = NULL, usar_cache = TRUE,
                                  verbose = TRUE) {
-  etapa(5, 5, NULL, "somando a área total do município (IBGE/geobr, EPSG:5880) ",
+  etapa(5, 5, NULL, "somando a \u00e1rea total do munic\u00edpio (IBGE/geobr, EPSG:5880) ",
         "para calcular pct_area_municipio")
   cods <- unique(as.character(out$cod_municipio))
   area <- area_dos_codigos(cods, dados = out, cache_dir = cache_dir,
@@ -456,17 +517,19 @@ adicionar_percentual <- function(out, cache_dir = NULL, usar_cache = TRUE,
   out$pct_area_municipio <- 100 * as.numeric(out$valor_ha) / out$area_total_ha
   sem <- unique(out$municipio[is.na(out$area_total_ha)])
   if (length(sem)) {
-    aviso(c("{length(sem)} município(s) sem área na malha do geobr: ",
+    aviso(c("{length(sem)} munic\u00edpio(s) sem \u00e1rea na malha do geobr: ",
             "{paste(utils::head(sem, 5), collapse = ', ')}. ",
             "`area_total_ha` e `pct_area_municipio` ficam `NA`."),
           class = "solosR_sem_malha")
   }
   acima <- !is.na(out$pct_area_municipio) & out$pct_area_municipio > 100
   if (any(acima)) {
-    aviso(c("Há linhas com pct_area_municipio > 100% ({sum(acima)}). Isso pode ",
-            "indicar uma tabela que não soma categorias exclusivas ",
-            "(ex.: classes em níveis diferentes). Veja `classe` e a auditoria ",
-            "de calcular_percentual_municipal()."),
+    aviso(c("H\u00e1 linhas com pct_area_municipio > 100% ({sum(acima)}). Isso pode ",
+            "indicar uma tabela que n\u00e3o soma categorias exclusivas ",
+            "(ex.: classes em n\u00edveis diferentes), ou ser s\u00f3 diferen\u00e7a ",
+            "entre a malha do geobr e a \u00e1rea considerada pelo MapBiomas ",
+            "(comum em munic\u00edpios litor\u00e2neos, poucos % a mais). Veja ",
+            "`classe` e a auditoria de calcular_percentual_municipal()."),
           class = "solosR_pct_acima")
   }
   out <- out[, c(setdiff(names(out), c("area_total_ha", "pct_area_municipio")),

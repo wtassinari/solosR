@@ -521,6 +521,130 @@ diferença passa de 2%: aqui, 80 municípios ficaram `ok` e 12
 Fluminense, onde a máscara do MapBiomas e a linha de costa do IBGE
 divergem).
 
+#### Por que a tabela do RJ em 2020 tem 1.093 linhas e não 92?
+
+Porque o MapBiomas **não tem uma linha por município**: tem **uma linha
+por município e por classe de uso e cobertura**. A classificação é uma
+árvore de até quatro níveis (`class_level_1` a `class_level_4`), por
+exemplo
+
+> Farming \> Agriculture \> Temporary Crop \> 19. Soybean
+
+e cada combinação que aparece num município vira uma linha, com a área
+em hectares (`valor_ha`). Nem toda classe existe em todo município: no
+RJ as 92 cidades têm entre 6 e 18 classes. Somando, dá 1.093 linhas. As
+linhas não são cópias: o `cod_municipio` se repete, mas a `classe` muda
+em cada linha, e a soma das classes do município é a área do município.
+
+Para a saúde, isso é ótimo para detalhar (soja, pasto, mineração,
+floresta…), mas atrapalha quando a pergunta é simples, como “qual a área
+total e qual o percentual coberto do município?”. Para isso existe
+[`resumir_solos()`](https://wtassinari.github.io/solosR/reference/resumir_solos.md),
+que **soma as classes e devolve uma linha por município**:
+
+``` r
+r <- resumir_solos(cobertura_rj)   # 92 linhas (1 por município), ano 2020
+head(r[, c("municipio", "area_total_ha", "area_classes_ha", "pct_area_classes")])
+# useR = FALSE
+```
+
+| Município            | Área total (ha) | Área coberta 30 m (ha) | % do município coberto | Fora da máscara (ha) | Nº de classes | Auditoria             |
+|:---------------------|----------------:|-----------------------:|-----------------------:|---------------------:|--------------:|:----------------------|
+| Armação dos Búzios   |         7.268,8 |                6.963,4 |                  95,80 |                305,4 |            10 | divergente            |
+| Niterói              |        13.587,2 |               13.172,8 |                  96,95 |                414,4 |            12 | divergente            |
+| Arraial do Cabo      |        15.554,7 |               15.105,5 |                  97,11 |                449,2 |            10 | divergente            |
+| Rio das Ostras       |        23.293,4 |               22.747,2 |                  97,66 |                546,2 |            14 | divergente            |
+| Paraty               |        93.433,3 |               92.265,7 |                  98,75 |              1.167,6 |    14 (de 15) | ok                    |
+| Rio de Janeiro       |       121.782,6 |              119.593,5 |                  98,20 |              2.189,1 |    16 (de 16) | ok                    |
+| **RJ (soma dos 92)** |   **4.449.453** |          **4.372.057** |              **98,26** |           **77.395** |             – | 80 ok / 12 divergente |
+
+Como ler a tabela:
+
+| Coluna                                   | O que é                                                                                                                                                 |
+|:-----------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `area_total_ha`                          | Área do município na malha do IBGE (`geobr`, EPSG:5880)                                                                                                 |
+| `area_classes_ha`                        | Soma de todas as classes da tabela = área que o MapBiomas **mapeou** no município                                                                       |
+| `pct_area_classes`                       | `100 * area_classes_ha / area_total_ha`                                                                                                                 |
+| `area_restante_ha` / `pct_area_restante` | O que não está na tabela (a máscara do MapBiomas exclui oceanos e a faixa de costa difere da malha do IBGE); `NA` se a soma passar da área do município |
+| `n_classes` / `n_classes_total`          | Classes com área \> 0 / todas as classes listadas                                                                                                       |
+| `auditoria`                              | `"ok"` se o percentual coberto fica a até `tolerancia` (2%) de 100%                                                                                     |
+
+#### Juntando as classes direto no `baixar_solos()`: `nivel =`
+
+Se você quer a tabela já somada (sem chamar outra função), use o
+argumento `nivel` em
+[`baixar_solos()`](https://wtassinari.github.io/solosR/reference/baixar_solos.md).
+Ele escolhe em qual nível da hierarquia do MapBiomas a soma é feita
+(`class_level_0` a `class_level_4`), ou `"total"` para somar tudo:
+
+``` r
+# uma linha por município: 92 linhas
+rj_tot <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                       nivel = "total")
+
+# uma linha por município e grupo (Forest, Farming, Water...): 459 linhas
+rj_g1 <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+                      nivel = 1)
+
+# uma linha por município e classe detalhada (comportamento padrão)
+rj <- baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020)
+# useR = FALSE
+```
+
+| `nivel`         | Coluna usada    | Linhas no RJ 2020 | O que é                                                                       |
+|:----------------|:----------------|------------------:|:------------------------------------------------------------------------------|
+| `NULL` (padrão) | `class_level_4` |             1.093 | Classe mais fina (Formação Florestal, Pastagem, Soja…)                        |
+| `4`             | `class_level_4` |             1.093 | Igual ao padrão                                                               |
+| `3`             | `class_level_3` |             1.056 |                                                                               |
+| `2`             | `class_level_2` |             1.051 | Formação Florestal, Pastagem, Agricultura…                                    |
+| `1`             | `class_level_1` |               459 | Forest, Herbaceous and Shrubby Vegetation, Farming, Non vegetated area, Water |
+| `0`             | `class_level_0` |               275 | Natural, Antropic, Natural/Antropic                                           |
+| `"total"`       | –               |            **92** | Todas as classes somadas (`classe = "Total"`)                                 |
+
+Cada linha volta com `valor_ha` (soma das classes mais finas do grupo),
+`n_classes` (quantas classes foram somadas), e, com `percentual = TRUE`,
+`area_total_ha` e `pct_area_municipio`. A soma total é a mesma em
+qualquer nível (4.372.057 ha no RJ). Para um município só, por exemplo:
+
+``` r
+baixar_solos(variavel = "cobertura_30m", uf = "RJ", ano = 2020,
+             municipio = "Paraty", nivel = 1)[, c("classe", "valor_ha",
+                                                  "area_total_ha", "pct_area_municipio")]
+# useR = FALSE
+```
+
+| classe                            | valor_ha | area_total_ha | pct_area_municipio |
+|:----------------------------------|---------:|--------------:|-------------------:|
+| Farming                           |  6.323,2 |      93.433,3 |                6,8 |
+| Forest                            | 83.904,7 |      93.433,3 |               89,8 |
+| Herbaceous and Shrubby Vegetation |    922,3 |      93.433,3 |                1,0 |
+| Non vegetated area                |    689,2 |      93.433,3 |                0,7 |
+| Water                             |    426,3 |      93.433,3 |                0,5 |
+
+Variáveis sem hierarquia (fogo, por exemplo) geram o aviso
+`solosR_nivel_vazio` e voltam sem agregar.
+
+Por isso a soma das classes dá 98,3% e não 100%: nos municípios
+litorâneos a linha de costa do IBGE inclui água e ilhas que ficam fora
+da máscara do MapBiomas. É esperado, e não significa dado faltando.
+
+Atenção a um detalhe de malha:
+[`resumir_solos()`](https://wtassinari.github.io/solosR/reference/resumir_solos.md)
+usa, por padrão, a malha do ano dos dados (2020 aqui), enquanto
+[`baixar_solos()`](https://wtassinari.github.io/solosR/reference/baixar_solos.md)
+usa a malha mais recente do geobr. A área do Rio de Janeiro fica em
+121.782,6 ha (malha 2020) ou 121.821,3 ha (malha atual), diferença de
+0,03%. Para comparar anos diferentes, passe `ano_malha =` em
+[`resumir_solos()`](https://wtassinari.github.io/solosR/reference/resumir_solos.md).
+
+O resumo também aceita os mesmos recortes e o multi-ano:
+
+``` r
+# só Paraty, 2015 a 2020 (uma linha por ano)
+resumir_solos(cobertura_rj, municipio = "Paraty", periodo = 2015:2020)
+# useR = FALSE
+```
+
 **Municípios com maior percentual de floresta nativa em 2020:**
 
 | Município                   | Floresta (ha) | Área do município (ha) | % floresta | Auditoria |
@@ -919,6 +1043,7 @@ atualize `R/catalogo.R` (veja `data-raw/atualizar_catalogo.R`).
     │   ├── area_municipal.R   # geobr + EPSG:5880 -> area_total_ha
     │   ├── percentual.R       # calcular_percentual_municipal()
     │   ├── baixar_solos.R     # baixar_solos(), listar_*(), cache info
+    │   ├── resumo.R           # resumir_solos() (1 linha por município)
     │   ├── cache.R            # índice e histórico (CSV)
     │   ├── cache_dir.R        # diretorio_cache_solos(), limpar_cache_solos()
     │   └── zzz.R              # opções
